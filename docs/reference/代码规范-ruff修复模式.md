@@ -157,7 +157,7 @@ python -m pytest tests/ -q
 
 ### 7.1 pyrightconfig.json 抑制规则
 
-项目根目录 [`pyrightconfig.json`](../pyrightconfig.json) 配置了 `typeCheckingMode: standard` 并抑制了以下不适合本项目的规则：
+项目根目录 [`pyrightconfig.json`](../../pyrightconfig.json) 配置了 `typeCheckingMode: standard` 并抑制了以下不适合本项目的规则：
 
 | 抑制的规则 | 原因 |
 |-----------|------|

@@ -156,7 +156,8 @@
         "dagDebugger": "DAG Debugger",
         "calcpackViewer": "CalcPack Viewer",
         "aiGenerator": "AI Generator",
-        "ocrLabel": "OCR Labeling"
+        "ocrLabel": "OCR Labeling",
+        "formulaInverse": "Formula Inverse"
       },
       "newAdapter": {
         "title": "New Adapter",

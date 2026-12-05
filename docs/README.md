@@ -1,40 +1,77 @@
-# 文档目录（`docs/`）
+# 文档中心
 
-人类可读说明，与 Cursor 用的 `.agents/`、包内代码注释分工不同。
+欢迎来到 **Calc Framework（通用游戏计算框架）** 的文档目录。这里按读者角色整理了所有活跃文档，你可以直接跳转到自己需要的部分。
 
-**推荐阅读顺序**：新对话 / 换模型 → [会话接续手册.md](会话接续手册.md)（先看 **§0 代码快照**）→ [项目目标.md](项目目标.md) → 按需 [操作指令集.md](操作指令集.md)、[CONTEXT.md](../CONTEXT.md)、[算法与架构.md](算法与架构.md)。**动结构前** → [代码结构规范.md](代码结构规范.md)、[adr/0001-code-layout-constraints.md](adr/0001-code-layout-constraints.md)。
+---
 
-**归档**：一次性历史计划与已完成迁移方案见 [`archive/README.md`](archive/README.md)；月度接续见 `会话接续手册-2026-0x.md`。
+## 1. 玩家与用户指南（`guides/`）
 
-| 文件 | 用途 |
-|------|------|
-| [会话接续手册.md](会话接续手册.md) | **Agent 与长期协作**：§0 实测快照、接缝表、近期已完成、勿重复工作 |
-| [项目目标.md](项目目标.md) | 愿景、三层完成度、真缺口、P5 路线 |
-| [操作指令集.md](操作指令集.md) | **日常首选**：`[根]` / `[工具]` / `[包]` 路径与可复制命令 |
-| [**上传脚本与-pre-commit.md**](上传脚本与-pre-commit.md) | **上传 GitHub / pre-commit 排障必读** |
-| [错误集.md](错误集.md) | Bug 记录：「问题 → 原因 → 修复 → 涉及文件」 |
-| [项目全面审查记录.md](项目全面审查记录.md) | **当前功能/文档问题账本**：分批修复状态、实测覆盖与开放项 |
-| [代码结构规范.md](代码结构规范.md) | 目录 ≤20、文件 ≤400 行；docstring 分级 |
-| [adr/0001-code-layout-constraints.md](adr/0001-code-layout-constraints.md) | 结构约束 ADR |
-| [GUI使用说明.md](GUI使用说明.md) | PySide6 GUI 操作详解 |
-| [依赖说明.md](依赖说明.md) | 运行时/开发/打包依赖 |
-| [数据来源与许可.md](数据来源与许可.md) | AGPL + 数据许可 |
-| [算法与架构.md](算法与架构.md) | 公式、乘区、模块结构 |
-| [MVP搜索验收说明.md](MVP搜索验收说明.md) | 全量遍历验收 |
-| [框架适配新游戏指南.md](框架适配新游戏指南.md) | 新游戏适配 |
-| [制造游戏计算器完整流程.md](制造游戏计算器完整流程.md) | 端到端制造流程 |
-| [plans/improvement-roadmap.md](plans/improvement-roadmap.md) | **活**改进账本（与代码对齐） |
-| [plans/rust-full-batch-plan.md](plans/rust-full-batch-plan.md) | Rust 全批量 / 搜索性能 |
-| [plans/i18n-desktop.md](plans/i18n-desktop.md) | Desktop i18n 架构与键表 |
-| [plans/phase-4-ecosystem-plan.md](plans/phase-4-ecosystem-plan.md) | Phase 4 生态（含 4.5/4.6 开放项） |
-| [archive/README.md](archive/README.md) | 已归档历史文档索引 |
+适合想直接使用计算器、或零代码制作个人计算器的玩家：
 
-**JSON 数据契约**：[`CONTEXT.md`](../CONTEXT.md) + [`games/endfield/README.md`](../games/endfield/README.md) + `tests/test_game_data_contract.py`。
+| 文档 | 内容简介 |
+|------|----------|
+| [玩家操作手册](guides/player-guide.md) | Web 版与桌面版的快速上手指南（终末地 / 明日方舟 / 无尽的拉格朗日） |
+| [桌面端 GUI 使用说明](guides/GUI使用说明.md) | 桌面计算器界面分区、计算模式、配装搜索与开发者工具箱详解 |
+| [零代码创建计算器](guides/用户计算器创建手册.md) | 不写代码，通过图形界面搭建并导出自己的 `.calcpack` 计算器 |
+| [MVP 配装搜索说明](guides/MVP搜索验收说明.md) | 全量配装遍历、断点续跑与结果导出功能的使用说明 |
+| [玩家 → 贡献者成长路径](guides/contributor-pathways.md) | 从提交数据纠错到参与代码开发的进阶路线 |
 
-| agents/ | 用途 |
-|---------|------|
-| [agents/issue-tracker.md](agents/issue-tracker.md) | GitHub Issue / `gh` |
-| [agents/triage-labels.md](agents/triage-labels.md) | 分拣标签 |
-| [agents/domain.md](agents/domain.md) | 与 CONTEXT 术语一致 |
+---
 
-仓库门面见根目录 [README_zh.md](../README_zh.md)。
+## 2. 开发者与架构文档
+
+适合想为新游戏编写适配器、定制计算公式或参与核心开发的工程师：
+
+| 文档 | 内容简介 |
+|------|----------|
+| [新游戏接入 Quickstart](quickstart.md) | 10 分钟示例：创建适配器目录、编写 `meta.json`、`dag.json` 与 `layout.json` |
+| [框架适配新游戏指南](框架适配新游戏指南.md) | 从零构建完整游戏适配器的规范与步骤 |
+| [制造游戏计算器完整流程](制造游戏计算器完整流程.md) | 端到端流程：数据采集 → ETL 清洗 → DAG 建模 → 布局设计 → 打包发布 |
+| [算法与架构](算法与架构.md) | 属性成长公式、逆推引擎、15 乘区模型与全量搜索流水线 |
+| [AI 计算器生成指南](AI-计算器生成指南.md) | 通过 MCP 服务或 LLM 自动生成游戏计算器适配器 |
+| [AI Prompt 模板](reference/AI-Prompt模板.md) | 辅助提取游戏公式与生成配置的常用提示词模板 |
+| [操作指令集](操作指令集.md) | 本地开发、测试、打包与数据同步的常用命令速查 |
+| [依赖说明](reference/依赖说明.md) | 运行时、开发测试、打包、Web 与 OCR 的依赖清单与注意事项 |
+| [数据路径对照表](reference/数据路径对照表.md) | 各游戏数据文件与输出目录的路径约定 |
+| [代码结构规范](代码结构规范.md) | 目录宽度（≤20 项）与单文件行数规范（详见 [ADR-0001](adr/0001-code-layout-constraints.md)） |
+| [Ruff 代码规范修复模式](reference/代码规范-ruff修复模式.md) | 常见 lint 规则与类型检查修复示例 |
+| [架构决策记录 (ADR)](adr/README.md) | 所有架构决策记录索引 |
+
+---
+
+## 3. 部署、运维与许可（`ops/` & 根目录）
+
+适合自托管部署、发版打包以及关注合规许可的维护者：
+
+| 文档 | 内容简介 |
+|------|----------|
+| [Docker 部署与数据运维](ops/Docker部署与数据运维.md) | Docker Compose 部署、健康检查、数据卷备份与恢复 |
+| [PythonAnywhere 部署指南](ops/PythonAnywhere-部署指南.md) | 在 PythonAnywhere 免费托管前后端的完整配置步骤 |
+| [Web 后端限速与多 Worker](ops/Web后端限速与多Worker.md) | 限速中间件策略与多进程部署注意事项 |
+| [上传脚本与 pre-commit](上传脚本与-pre-commit.md) | 使用 `github_upload_module.py` 提交发布与 pre-commit 排障 |
+| [版本号说明](ops/版本号说明.md) | 项目版本与桌面端用户可见版本的管理规则 |
+| [搜索性能基准](ops/P3-01-搜索性能基准结果.md) | Rust 全批量搜索的固定组合基准测试数据 |
+| [数据来源与许可](数据来源与许可.md) | 开源协议（AGPL-3.0）与游戏数据使用许可说明 |
+| [商业许可要点](商业许可要点.md) | 商业双授权说明与边界 |
+| [隐私与 AI 数据处理](隐私与AI数据处理.md) | Web 端及 AI 辅助功能的数据收集与处理声明 |
+| [合规自查清单](ops/合规自查清单.md) | 发版前许可、数据声明与第三方依赖自查项 |
+| [仓库历史清理评估](ops/仓库历史清理评估.md) | 历史大文件扫描与仓库治理决策记录 |
+
+---
+
+## 4. 项目治理与协作记录
+
+| 文档 | 内容简介 |
+|------|----------|
+| [项目目标](项目目标.md) | 三层框架愿景、模块现状与核心待办 |
+| [开放问题与治理](开放问题与治理.md) | 开放技术债务登记、负责人与复审周期 |
+| [项目全面审查记录](项目全面审查记录.md) | 全仓功能、部署与文档审查台账 |
+| [项目审查问题与修复清单](项目审查问题与修复清单.md) | 审查发现问题的证据与修复验收标准 |
+| [贡献者名单](reference/CONTRIBUTORS.md) | 项目贡献者致谢 |
+| [会话接续手册](会话接续手册.md) | 供 AI 协作与跨会话交接使用的架构接缝与近期变更记录 |
+| [错误集](错误集.md) | 历史 Bug 排查与修复归档 |
+| [归档文档](archive/README.md) | 已完成的历史计划、迁移文档与按月会话归档 |
+
+---
+
+> **仓库首页**：[中文 README](../README_zh.md) · [English README](../README.md) · [领域术语表](../CONTEXT.md)

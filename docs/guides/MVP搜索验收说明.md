@@ -1,7 +1,7 @@
 # MVP 搜索验收说明（实验功能）
 
 > 适用范围：单技能全量遍历、MVP 导出/续跑、并行搜索与装备 BWIKI 同步后的 GUI 入口。  
-> 接续上下文见 [`会话接续手册.md`](会话接续手册.md)；操作命令见 [`操作指令集.md`](操作指令集.md) §2.3、§7。
+> 接续上下文见 [`会话接续手册.md`](../会话接续手册.md)；操作命令见 [`操作指令集.md`](../操作指令集.md) §2.3、§7。
 
 ## 1. 功能总览
 
@@ -88,7 +88,7 @@
 
 ### 4.3 并行线程怎么选？
 
-- **自动 (1 线程)**（默认）：Rust job 批量已摊销 FFI，**单 worker 内联 batch 最快**。固定 973,728 组合实测（Windows 11 / Python 3.13 / 24 逻辑核）：`rust_full` **9.75s**（优化前 28.36s）、`rust_soa` 48.11s、纯 Python 77.07s；**`<10s` 目标已达成**，详见 [`P3-01 性能基准`](P3-01-搜索性能基准结果.md)
+- **自动 (1 线程)**（默认）：Rust job 批量已摊销 FFI，**单 worker 内联 batch 最快**。固定 973,728 组合实测（Windows 11 / Python 3.13 / 24 逻辑核）：`rust_full` **9.75s**（优化前 28.36s）、`rust_soa` 48.11s、纯 Python 77.07s；**`<10s` 目标已达成**，详见 [`P3-01 性能基准`](../ops/P3-01-搜索性能基准结果.md)
 - 本机会显示 **物理核心 / 逻辑线程**；下拉仍可选手动数字，但在 job 批量路径下 **有效 worker 仍为 1**（避免 GIL/锁导致更慢）
 - 实验多 worker：`CALC_SEARCH_BATCH_POOL=1` 环境变量（可能更慢，仅供对比）
 - 组合规模 ≈ `武器数 × 护甲 × 护手 × 配件²`；建议先用 **当前武器** + **仅套装装备** 试跑
@@ -119,7 +119,7 @@ python tools/bwiki_scout/sync_equipments.py --apply
 python -m pytest tests/ -q
 ```
 
-当前基线见 [`docs/会话接续手册.md`](会话接续手册.md) §5（全量 **393 passed**, 9 subtests）。
+当前基线见 [`docs/会话接续手册.md`](../会话接续手册.md) §5（全量 **393 passed**, 9 subtests）。
 
 重点模块：
 
@@ -146,7 +146,7 @@ python scripts/main_build.py --target launcher   # 统一启动器（含终末�
 - `发布说明.txt`、`LICENSE`、`DATA_LICENSE`、`NOTICES.md`
 - 首次搜索后生成 **`search_output/`**（与 exe 同级）
 
-详见 [`操作指令集.md`](操作指令集.md) §7、[`数据来源与许可.md`](数据来源与许可.md) §七。
+详见 [`操作指令集.md`](../操作指令集.md) §7、[`数据来源与许可.md`](../数据来源与许可.md) §七。
 
 ## 7. SQLite 查看（仅链接）
 
@@ -175,7 +175,7 @@ python scripts/main_build.py --target launcher   # 统一启动器（含终末�
 ## 9. 已知限制与反馈
 
 - 实验入口；敌方面板、全量结果分项展示等未做完
-- **Bug / 建议**：GitHub **Issues → New issue**（模板见 [`.github/ISSUE_TEMPLATE/`](../.github/ISSUE_TEMPLATE/) 与 [`agents/issue-tracker.md`](agents/issue-tracker.md)）
+- **Bug / 建议**：GitHub **Issues → New issue**（模板见 [`.github/ISSUE_TEMPLATE/`](../../.github/ISSUE_TEMPLATE/) 与 [`agents/issue-tracker.md`](../agents/issue-tracker.md)）
 - 耗时预估为粗估（含批量写库经验值），跑起来后「剩余时间」更准
 - 续跑时 `get_processed_keys` 仍会一次加载已处理 key 集合（超大续跑可再优化）
 - 装备数据质量依赖 BWIKI 同步与 `infer_equipment_slot` 规则

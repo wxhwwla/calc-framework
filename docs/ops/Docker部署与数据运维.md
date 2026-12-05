@@ -1,7 +1,7 @@
 # Docker 部署与数据运维
 
 > 适用对象：使用 `docker-compose.yml` 部署 Web 服务的维护者。
-> 相关文件：[`Dockerfile`](../Dockerfile)、[`docker-compose.yml`](../docker-compose.yml)、[`web/backend/healthcheck.py`](../web/backend/healthcheck.py)。
+> 相关文件：[`Dockerfile`](../../Dockerfile)、[`docker-compose.yml`](../../docker-compose.yml)、[`web/backend/healthcheck.py`](../../web/backend/healthcheck.py)。
 
 ---
 

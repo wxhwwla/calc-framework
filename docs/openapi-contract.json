@@ -4012,6 +4012,53 @@
         ]
       }
     },
+    "/api/search/cancel": {
+      "post": {
+        "operationId": "cancel_search_api_search_cancel_post",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "CancelSearchRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": null,
+        "tags": [
+          "search"
+        ]
+      }
+    },
     "/api/search/catalog": {
       "get": {
         "operationId": "get_equipment_catalog_api_search_catalog_get",

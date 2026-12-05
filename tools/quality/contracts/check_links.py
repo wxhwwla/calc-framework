@@ -121,7 +121,14 @@ def default_documents() -> list[Path]:
         REPO / "tools" / "README.md",
         REPO / "framework" / "README.md",
     ]
-    for directory in (REPO / "docs", REPO / "docs" / "adr", REPO / "docs" / "agents"):
+    for directory in (
+        REPO / "docs",
+        REPO / "docs" / "guides",
+        REPO / "docs" / "ops",
+        REPO / "docs" / "reference",
+        REPO / "docs" / "adr",
+        REPO / "docs" / "agents",
+    ):
         if directory.is_dir():
             candidates.extend(
                 path for path in sorted(directory.glob("*.md")) if not _HISTORICAL_DOC_RE.match(path.name)

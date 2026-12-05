@@ -143,6 +143,26 @@ class TestSearchSlimAPI(unittest.TestCase):
         self.assertGreaterEqual(len(data["weapons"]), 1)
         self.assertIn("chest", data["equipment_catalog"])
 
+    def test_cancel_search_endpoint_cancels_active_token(self) -> None:
+        from api.search_lib.cancel_registry import register_search_token, unregister_search_token
+
+        from games.endfield.calc.search.run.runner import SearchCancelToken
+
+        token = SearchCancelToken()
+        register_search_token("test-job-1", token)
+        try:
+            resp = self.client.post("/api/search/cancel", json={"search_id": "test-job-1"})
+            self.assertEqual(resp.status_code, 200)
+            body = resp.json()
+            self.assertTrue(body["cancelled"])
+            self.assertTrue(token.is_cancelled)
+
+            resp_missing = self.client.post("/api/search/cancel", json={"search_id": "no-such-job"})
+            self.assertEqual(resp_missing.status_code, 200)
+            self.assertFalse(resp_missing.json()["cancelled"])
+        finally:
+            unregister_search_token("test-job-1")
+
 
 if __name__ == "__main__":
     unittest.main()

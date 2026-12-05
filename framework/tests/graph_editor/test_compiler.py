@@ -322,3 +322,73 @@ class TestEdgeCases:
         dag = compile_graph(doc)
 
         assert len(dag.nodes) == 1
+
+
+class TestSubgraphUserInputBinding:
+    """A-17: 复合节点内 UserInputNode 默认值与子图绑定端到端验证。"""
+
+    def test_composite_bound_and_unbound_user_input_roundtrip(self, tmp_path) -> None:
+        import json
+        from dataclasses import asdict
+
+        from calc_framework.dag.serializer import load_dag, save_dag
+
+        sub_doc = GraphDocument(
+            name="加法块",
+            nodes=[
+                GraphNode(
+                    id="u1",
+                    type="user_input",
+                    label="左值",
+                    position={"x": 0, "y": 0},
+                    config=NodeConfig(default=1.0),
+                ),
+                GraphNode(
+                    id="u2",
+                    type="user_input",
+                    label="右值",
+                    position={"x": 0, "y": 100},
+                    config=NodeConfig(default=5.0),
+                ),
+                GraphNode(id="add", type="binary", op="+"),
+                GraphNode(id="out", type="output", label="和"),
+            ],
+            edges=[
+                GraphEdge(from_node="u1", from_port=0, to_node="add", to_port=0),
+                GraphEdge(from_node="u2", from_port=0, to_node="add", to_port=1),
+                GraphEdge(from_node="add", from_port=0, to_node="out", to_port=0),
+            ],
+        )
+        parent_doc = GraphDocument(
+            name="主图",
+            nodes=[
+                GraphNode(id="c10", type="const", config=NodeConfig(value=10.0)),
+                GraphNode(
+                    id="comp",
+                    type="composite",
+                    op="add_blk",
+                    config=NodeConfig(source_graph=json.dumps(asdict(sub_doc))),
+                ),
+                GraphNode(id="final_out", type="output", label="结果"),
+            ],
+            edges=[
+                GraphEdge(from_node="c10", from_port=0, to_node="comp", to_port=0),
+                GraphEdge(from_node="comp", from_port=0, to_node="final_out", to_port=0),
+            ],
+        )
+
+        dag = compile_graph(parent_doc)
+        dag_file = tmp_path / "exported.dag.json"
+        save_dag(dag, dag_file)
+        loaded = load_dag(dag_file)
+
+        # 未传入 u2 时使用默认值 5.0 → 10.0 + 5.0 = 15.0
+        r_default = evaluate_graph(loaded, {})
+        assert r_default.outputs["comp"] == 15.0
+
+        # 传入提升后的 user_input 变量时应覆盖默认值 → 10.0 + 20.0 = 30.0
+        promoted_paths = [p for p, v in loaded.variables.items() if v.source == "user_input"]
+        assert len(promoted_paths) == 1
+        section, field = promoted_paths[0].split(".", 1)
+        r_override = evaluate_graph(loaded, {section: {field: 20.0}})
+        assert r_override.outputs["comp"] == 30.0

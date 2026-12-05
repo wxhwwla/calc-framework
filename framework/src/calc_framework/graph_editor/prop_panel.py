@@ -167,6 +167,7 @@ class PropPanel(QWidget):
 
         sb.setValue(node.config.value)
 
+        sb.valueChanged.connect(self._on_value_changed)
         sb.editingFinished.connect(lambda: self._on_value_changed(sb.value()))
 
         self._controls["value"] = sb
@@ -189,6 +190,7 @@ class PropPanel(QWidget):
 
         default_sb.setValue(node.config.default)
 
+        default_sb.valueChanged.connect(lambda v: self._on_user_input_changed(v, "default"))
         default_sb.editingFinished.connect(lambda: self._on_user_input_changed(default_sb.value(), "default"))
 
         self._controls["default"] = default_sb
@@ -201,6 +203,7 @@ class PropPanel(QWidget):
 
         min_sb.setValue(node.config.min)
 
+        min_sb.valueChanged.connect(lambda v: self._on_user_input_changed(v, "min"))
         min_sb.editingFinished.connect(lambda: self._on_user_input_changed(min_sb.value(), "min"))
 
         self._controls["min"] = min_sb
@@ -213,6 +216,7 @@ class PropPanel(QWidget):
 
         max_sb.setValue(node.config.max)
 
+        max_sb.valueChanged.connect(lambda v: self._on_user_input_changed(v, "max"))
         max_sb.editingFinished.connect(lambda: self._on_user_input_changed(max_sb.value(), "max"))
 
         self._controls["max"] = max_sb
@@ -227,6 +231,7 @@ class PropPanel(QWidget):
 
         step_sb.setValue(node.config.step)
 
+        step_sb.valueChanged.connect(lambda v: self._on_user_input_changed(v, "step"))
         step_sb.editingFinished.connect(lambda: self._on_user_input_changed(step_sb.value(), "step"))
 
         self._controls["step"] = step_sb

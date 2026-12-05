@@ -17,6 +17,7 @@ from calc_framework.logging import get_logger
 from .block_cache import (
     BlockCache,
     _build_block_membership,
+    _collect_block_dependents,
     _compute_block_inputs,
     _get_primary_output_node,
     _resolve_block_outputs,
@@ -231,20 +232,12 @@ def evaluate_graph(
 
     re_evaluated_blocks: set[str] = set()
 
+    block_inputs: dict[str, dict[str, float]] = {}
+
     if block_cache is not None:
         block_inputs = _compute_block_inputs(graph, context)
 
-        block_dependents: dict[str, set[str]] = {}
-
-        for nid, node in graph.nodes.items():
-            if not isinstance(node, CallNode):
-                continue
-
-            for _param_name, source_nid in node.bindings.items():
-                source_node = graph.nodes.get(source_nid)
-
-                if isinstance(source_node, CallNode):
-                    block_dependents.setdefault(source_nid, set()).add(nid)
+        block_dependents = _collect_block_dependents(graph)
 
         for block_id, inputs in block_inputs.items():
             cached = block_cache.get(block_id, inputs)
@@ -308,9 +301,10 @@ def evaluate_graph(
 
     skip_nodes: set[str] = set()
 
-    if cached_outputs:
+    if block_cache is not None:
         block_membership = _build_block_membership(expanded, graph)
 
+    if cached_outputs:
         for block_id in cached_outputs:
             members = block_membership.get(block_id, set())
 
@@ -336,14 +330,18 @@ def evaluate_graph(
         if not isinstance(call_node, CallNode):
             continue
 
-        primary = _get_primary_output_node(expanded, call_node, block_id)
+        sub = graph.subgraphs.get(call_node.subgraph)
+        injected = False
+        if sub is not None:
+            for oid, odef in sub.outputs.items():
+                if oid in outputs:
+                    values[f"{block_id}.{odef.node}"] = outputs[oid]
+                    injected = True
 
-        if primary:
-            first_val = next(iter(outputs.values()), 0.0)
-
-            values[primary] = first_val
-
-            logger.debug("块 %s 注入缓存输出: %s = %s", block_id, primary, first_val)
+        if not injected:
+            primary = _get_primary_output_node(expanded, call_node, block_id)
+            if primary:
+                values[primary] = next(iter(outputs.values()), 0.0)
 
     evaluated_count = 0
 
@@ -398,17 +396,14 @@ def evaluate_graph(
             if not isinstance(block_node, CallNode):
                 continue
 
-            bound_inputs = _compute_block_inputs(graph, context).get(block_id, {})
+            bound_inputs = block_inputs.get(block_id, {})
 
             block_outs = _resolve_block_outputs(graph, expanded, block_id, values)
 
-            if block_outs and bound_inputs:
+            if block_outs:
                 block_cache.put(block_id, bound_inputs, block_outs)
 
                 logger.debug("块 %s 缓存已更新: %s", block_id, block_outs)
-
-            elif block_outs:
-                block_cache.put(block_id, bound_inputs, block_outs)
 
     # ── Update DAGState for next incremental call ──────
 

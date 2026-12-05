@@ -36,7 +36,7 @@
 - **吊销 Key**：管理员调用 `DELETE /api/admin/keys/{key_prefix}`（需 `X-Admin-Token`）。
 - **清空用量**：删除 `web/backend/.data/admin/usage.json`。
 - **清空历史**：删除 `web/backend/api/data/` 下对应 JSON 文件。
-- **Docker**：数据在具名卷中；`docker compose down -v` 会删除全部状态（不可恢复，慎用）。备份与恢复见 [`Docker部署与数据运维.md`](Docker部署与数据运维.md)。
+- **Docker**：数据在具名卷中；`docker compose down -v` 会删除全部状态（不可恢复，慎用）。备份与恢复见 [`ops/Docker部署与数据运维.md`](ops/Docker部署与数据运维.md)。
 
 ## 4. 给访客的建议
 

@@ -110,7 +110,7 @@ def compile_graph(doc: GraphDocument) -> DAGGraph:
                         outputs=sub_outputs,
                     )
 
-                    # 只提升未连线的 user_input 参数为顶层变量
+                    # 只提升未连线的 user_input 参数为顶层变量，并在顶层生成 VarNode 绑定到该子图端口
                     # 已连线的参数由上游节点提供值，不需要用户输入
                     for param_id, param_var in params.items():
                         if param_var.source != "user_input":
@@ -121,6 +121,9 @@ def compile_graph(doc: GraphDocument) -> DAGGraph:
                         node_obj = sub_dag.nodes.get(param_id)
                         node_label = getattr(node_obj, "label", "") or param_id
                         var_path = _build_promoted_variable_path(sub_name, node_label)
+                        promoted_nid = f"__ui_{node.id}_{param_id}"
+                        dag_nodes[promoted_nid] = VarNode(path=var_path, label=node_label)
+                        dag_n.bindings[param_id] = promoted_nid
 
                         if var_path not in promoted_vars:
                             promoted_vars[var_path] = DAGVariable(

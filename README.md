@@ -29,7 +29,7 @@
 
 *or* [Download Desktop App](https://github.com/wxhwwla/calc-framework/releases)
 
-> 📖 [Player Guide](docs/player-guide.md)
+> 📖 [Player Guide](docs/guides/player-guide.md)
 
 </td>
 <td align="center" width="50%">
@@ -71,13 +71,13 @@ Point your MCP client (Claude Code / Cursor / VS Code) at that command — see [
 | **This page** | First-time visitors, GitHub homepage |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) ([中文](ARCHITECTURE_zh.md)) | System architecture overview |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) ([中文](CONTRIBUTING_zh.md)) | How to contribute |
-| [`docs/contributor-pathways.md`](docs/contributor-pathways.md) | Player → Contributor pathways |
+| [`docs/guides/contributor-pathways.md`](docs/guides/contributor-pathways.md) | Player → Contributor pathways |
 | [`CONTEXT.md`](CONTEXT.md) ([中文](CONTEXT_zh.md)) | Domain terminology |
 | [`docs/项目目标.md`](docs/项目目标.md) | Project vision & roadmap (ZH) |
 | [`docs/操作指令集.md`](docs/操作指令集.md) | Command reference (ZH) |
 | [`docs/数据来源与许可.md`](docs/数据来源与许可.md) | Licensing & data sources (ZH) |
 | [`docs/隐私与AI数据处理.md`](docs/隐私与AI数据处理.md) | Privacy & AI data handling (ZH) |
-| [`docs/Docker部署与数据运维.md`](docs/Docker部署与数据运维.md) | Docker deployment, backup & restore (ZH) |
+| [`docs/ops/Docker部署与数据运维.md`](docs/ops/Docker部署与数据运维.md) | Docker deployment, backup & restore (ZH) |
 | [`games/endfield/README.md`](games/endfield/README.md) | Endfield package details |
 
 ---
@@ -91,7 +91,7 @@ Point your MCP client (Claude Code / Cursor / VS Code) at that command — see [
 │   └── adapters/                 #   Game adapters (endfield, arknights, card_rpg, fps, moba, wjdlglr)
 ├── web/                          # React + FastAPI full-stack web app
 │   ├── backend/                  #   FastAPI backend (/api/*)
-│   │   └── api/                  #     routes + internal/ entity/ search_lib/ … (see docs §4.188)
+│   │   └── api/                  #     routes, entity, search & internal modules
 │   ├── frontend/                 #   React frontend (TypeScript + MUI + Vite)
 │   └── hub/                      #   Calc Hub — static marketplace
 ├── games/                        # Game adapter packages
@@ -163,7 +163,7 @@ docker compose up --build -d
 # Open http://localhost:8000
 ```
 
-The compose stack includes persistent volumes for Hub data, API keys and user history, plus a health check that verifies both storage writes and API readiness. Set `CALC_ADMIN_TOKEN` before using admin write APIs. See [Docker deployment & operations](docs/Docker部署与数据运维.md).
+The compose stack includes persistent volumes for Hub data, API keys and user history, plus a health check that verifies both storage writes and API readiness. Set `CALC_ADMIN_TOKEN` before using admin write APIs. See [Docker deployment & operations](docs/ops/Docker部署与数据运维.md).
 
 ### Option 5: Web Version (Local Development)
 

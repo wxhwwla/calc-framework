@@ -110,7 +110,7 @@ npm run check:build # 校验 PWA 预缓存与首屏 modulepreload
 
 ### 限速与 Worker 数
 
-应用层限速（`RateLimitMiddleware`）为**进程内内存**实现，默认 **单 worker** 即可。仅 `/api/*` 计入限速与 usage，静态资源与前端路由不限速；匿名额度按客户端 IP 分桶。经 tunnel / 反向代理部署时用 `uvicorn ... --proxy-headers --forwarded-allow-ips 127.0.0.1` 取真实 IP。多 worker 时请设置 `CALC_DISABLE_RATE_LIMIT=1` 并在 nginx / 网关层限速。详见 [`docs/Web后端限速与多Worker.md`](../docs/Web后端限速与多Worker.md)。
+应用层限速（`RateLimitMiddleware`）为**进程内内存**实现，默认 **单 worker** 即可。仅 `/api/*` 计入限速与 usage，静态资源与前端路由不限速；匿名额度按客户端 IP 分桶。经 tunnel / 反向代理部署时用 `uvicorn ... --proxy-headers --forwarded-allow-ips 127.0.0.1` 取真实 IP。多 worker 时请设置 `CALC_DISABLE_RATE_LIMIT=1` 并在 nginx / 网关层限速。详见 [`docs/ops/Web后端限速与多Worker.md`](../docs/ops/Web后端限速与多Worker.md)。
 
 CSRF 校验默认放行同源请求（Origin 与请求 `scheme://host` 一致）与 Vite 开发源；测试环境可用 `CALC_DISABLE_CSRF=1` 关闭。
 
@@ -143,7 +143,7 @@ python -m uvicorn main:app --app-dir web/backend --host 127.0.0.1 --port 8000 --
 ngrok http 8000
 ```
 
-详见 [`docs/操作指令集.md`](../docs/操作指令集.md) §6 与 [`docs/Web后端限速与多Worker.md`](../docs/Web后端限速与多Worker.md)。
+详见 [`docs/操作指令集.md`](../docs/操作指令集.md) §6 与 [`docs/ops/Web后端限速与多Worker.md`](../docs/ops/Web后端限速与多Worker.md)。
 
 ### Docker
 

@@ -795,8 +795,8 @@ class TestSearchExtended(unittest.TestCase):
         """POST 保存搜索记录后 GET 可查到，且不改写受跟踪的持久化文件。"""
         from unittest.mock import patch
 
-        from api import search as search_api
         from api.internal.persistent_store import _path
+        from api.search_lib import history_store
 
         store_path = _path("search_history")
         before = store_path.stat().st_mtime_ns if store_path.is_file() else None
@@ -807,8 +807,8 @@ class TestSearchExtended(unittest.TestCase):
             "test": True,
         }
         with (
-            patch.object(search_api, "_search_history", []),
-            patch.object(search_api, "save_list") as save_list,
+            patch.object(history_store, "_search_history", []),
+            patch.object(history_store, "save_list") as save_list,
         ):
             resp_post = self.client.post("/api/search/history", json=entry)
             self.assertEqual(resp_post.status_code, 200)
@@ -1051,13 +1051,17 @@ class TestGeneratorExtended(unittest.TestCase):
         self.assertEqual(resp.status_code, 400)
 
     def test_ai_parse_empty_description_returns_400(self) -> None:
-        payload = {"api_key": "sk-TEST", "formula_description": ""}
+        payload = {"api_key": "sk-TEST", "formula_description": ""}  # pragma: allowlist secret
         resp = self.client.post("/api/generator/ai/parse", json=payload)
         self.assertEqual(resp.status_code, 400)
 
     def test_ai_test_connection_endpoint(self) -> None:
         """AI 连接测试端点（无有效 key 也会返回错误状态，但不会 422）。"""
-        payload = {"api_key": "sk-TEST", "api_base": "https://api.openai.com/v1", "model": "gpt-4o-mini"}
+        payload = {
+            "api_key": "sk-TEST",  # pragma: allowlist secret
+            "api_base": "https://api.openai.com/v1",
+            "model": "gpt-4o-mini",
+        }
         resp = self.client.post("/api/generator/ai/test", json=payload)
         # 连接失败返回 200（error status in body）或 502/504
         self.assertIn(resp.status_code, (200, 502, 504))

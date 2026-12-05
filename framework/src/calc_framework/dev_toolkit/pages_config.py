@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (
 
 from calc_framework.ui.i18n import tr
 
-from .pages_common import _REPO_ROOT, _ensure_repo_on_path, logger
+from .pages_common import _ensure_repo_on_path, get_persistent_workspace_root, logger
 
 
 class _NewAdapterPage(QWidget):
@@ -122,7 +122,7 @@ class _NewAdapterPage(QWidget):
             game=game,
             description=desc,
             dag_file=self._dag_file,
-            output_root=_REPO_ROOT / "framework" / "adapters",
+            output_root=get_persistent_workspace_root() / "framework" / "adapters",
         )
         result = scaffold_adapter_directory(config)
         if not result.success:

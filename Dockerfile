@@ -10,7 +10,7 @@
 FROM node:20-alpine AS frontend-build
 WORKDIR /app/web/frontend
 COPY web/frontend/package*.json ./
-RUN CYPRESS_SKIP_BINARY_INSTALL=1 npm ci
+RUN CYPRESS_INSTALL_BINARY=0 npm ci
 COPY web/frontend/ ./
 RUN npm run build
 

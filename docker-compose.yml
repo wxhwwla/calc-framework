@@ -20,7 +20,7 @@ services:
       # 可选：明日方舟干员数据（只读）
       # - ./tools/arknights_scout/output/parsed:/app/tools/arknights_scout/output/parsed:ro
     # 健康检查来自 Dockerfile HEALTHCHECK：状态目录可写 + /api/health 可响应。
-    # 备份 / 恢复 / 升级回滚见 docs/Docker部署与数据运维.md。
+    # 备份 / 恢复 / 升级回滚见 docs/ops/Docker部署与数据运维.md。
 
 volumes:
   calc_hub_data:

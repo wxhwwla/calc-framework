@@ -33,7 +33,7 @@
 
 > ⚠️ **当前 Releases 仍是旧预发布版**：最新资产为 `v0.7.0-beta`（2026-06-04，仅 `games.zip` / `tools.zip`），不包含当前源码的新功能。当前源码构建的安装器名为 `GameCalcPlatform_Setup_v<版本>.exe`。在新标签发布前，建议使用 Web 版或从源码构建。
 
-> 📖 [玩家手册](docs/player-guide.md)
+> 📖 [玩家手册](docs/guides/player-guide.md)
 
 </td>
 <td align="center" width="50%">
@@ -51,7 +51,7 @@ python scripts/main_launcher.py
 # Windows 无控制台窗口：pythonw scripts/main_launcher.py
 ```
 
-> 🏗 [快速上手 ↓](#快速上手) · [创建计算器](docs/制造游戏计算器完整流程.md) · [贡献路径](docs/contributor-pathways.md)
+> 🏗 [快速上手 ↓](#快速上手) · [创建计算器](docs/制造游戏计算器完整流程.md) · [贡献路径](docs/guides/contributor-pathways.md)
 
 </td>
 </tr>
@@ -66,13 +66,13 @@ python scripts/main_launcher.py
 | **本页** | 首次访问、GitHub 首页 |
 | [`ARCHITECTURE_zh.md`](ARCHITECTURE_zh.md) ([EN](ARCHITECTURE.md)) | 系统架构概览 |
 | [`CONTRIBUTING_zh.md`](CONTRIBUTING_zh.md) ([EN](CONTRIBUTING.md)) | 如何贡献 |
-| [`docs/contributor-pathways.md`](docs/contributor-pathways.md) | 玩家 → 贡献者成长路径 |
+| [`docs/guides/contributor-pathways.md`](docs/guides/contributor-pathways.md) | 玩家 → 贡献者成长路径 |
 | [`CONTEXT_zh.md`](CONTEXT_zh.md) ([EN](CONTEXT.md)) | 领域术语表 |
 | [`docs/项目目标.md`](docs/项目目标.md) | 项目愿景与路线图 |
 | [`docs/操作指令集.md`](docs/操作指令集.md) | 操作命令速查 |
 | [`docs/数据来源与许可.md`](docs/数据来源与许可.md) | 许可与数据来源 |
 | [`docs/隐私与AI数据处理.md`](docs/隐私与AI数据处理.md) | 隐私与 AI 数据处理 |
-| [`docs/Docker部署与数据运维.md`](docs/Docker部署与数据运维.md) | Docker 部署、备份与恢复 |
+| [`docs/ops/Docker部署与数据运维.md`](docs/ops/Docker部署与数据运维.md) | Docker 部署、备份与恢复 |
 | [`games/endfield/README.md`](games/endfield/README.md) | 终末地包详细说明 |
 
 ---
@@ -86,7 +86,7 @@ python scripts/main_launcher.py
 │   └── adapters/                 #   游戏适配器 (endfield/arknights/card_rpg/fps/moba/wjdlglr)
 ├── web/                          # [Web] React + FastAPI 全栈 Web 应用
 │   ├── backend/                  #   FastAPI 后端 (/api/*)
-│   │   └── api/                  #     路由 + internal/ entity/ search_lib/ 等（会话手册 §4.188）
+│   │   └── api/                  #     路由、实体、搜索与内部模块
 │   ├── frontend/                 #   React 前端 (TypeScript + MUI + Vite)
 │   └── hub/                      #   Calc Hub — 静态市场页面
 ├── games/                        # [游戏] 游戏适配包
@@ -142,7 +142,7 @@ docker compose up --build -d
 # 打开 http://localhost:8000
 ```
 
-Compose 为 Hub 数据、API Key 和用户历史提供持久化卷；健康检查同时验证存储写入与 API 就绪。使用管理写接口前请设置 `CALC_ADMIN_TOKEN`。详见 [Docker 部署与数据运维](docs/Docker部署与数据运维.md)。
+Compose 为 Hub 数据、API Key 和用户历史提供持久化卷；健康检查同时验证存储写入与 API 就绪。使用管理写接口前请设置 `CALC_ADMIN_TOKEN`。详见 [Docker 部署与数据运维](docs/ops/Docker部署与数据运维.md)。
 
 ### Web 版（本地开发）
 

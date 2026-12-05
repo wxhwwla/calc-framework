@@ -349,26 +349,13 @@ export default function ArknightsComputePage() {
                 </TableContainer>
               </Paper>
 
-              {/* 异常/元素面板 */}
+              {/* 异常/元素面板：后端尚未接入元素损伤计算，避免展示伪数值 */}
               <Paper sx={{ p: 2 }}>
                 <Typography variant="subtitle2" gutterBottom>{t("arknights.abnormalElement")}</Typography>
                 <Divider sx={{ mb: 1 }} />
-                <TableContainer sx={{ overflowX: 'auto' }}>
-                  <Table size="small" sx={{ maxWidth: 500 }}>
-                    <TableBody>
-                      {[
-                        [t("arknights.burnDamage"), "1.0x", "0"],
-                        [t("arknights.decayDamage"), "1.0x", "0"],
-                      ].map(([type, mult, extra]) => (
-                        <TableRow key={type}>
-                          <TableCell sx={{ pl: 0, py: 0.25 }}><Typography variant="body2" color="text.secondary">{type}</Typography></TableCell>
-                          <TableCell sx={{ py: 0.25 }}><Typography variant="body2">{mult}</Typography></TableCell>
-                          <TableCell sx={{ pr: 0, py: 0.25 }} align="right"><Typography variant="body2">{extra}</Typography></TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </TableContainer>
+                <Typography variant="body2" color="text.secondary">
+                  {t("arknights.burnDamage")} / {t("arknights.decayDamage")} — N/A
+                </Typography>
               </Paper>
             </>
           )}

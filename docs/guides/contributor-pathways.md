@@ -67,7 +67,7 @@
 当你熟悉数据格式后，可以：
 - 使用 `tools/bwiki_scout/` 爬取 BWIKI 数据
 - 使用 `tools/data_pipeline/` 清洗为标准格式
-- 了解 [数据格式说明](制造游戏计算器完整流程.md)
+- 了解 [数据格式说明](../制造游戏计算器完整流程.md)
 
 ---
 
@@ -115,7 +115,7 @@
    cd games/endfield && pip install -e ".[dev]" && cd ../..
    ```
 
-2. **了解架构**：阅读 [ARCHITECTURE.md](../ARCHITECTURE.md) 和 [CONTEXT.md](../CONTEXT.md)
+2. **了解架构**：阅读 [ARCHITECTURE.md](../../ARCHITECTURE.md) 和 [CONTEXT.md](../../CONTEXT.md)
 
 3. **跑通测试**：`cd games/endfield && pytest tests/ -q`
 
@@ -130,7 +130,7 @@
 | ⭐⭐⭐ | Web 端新增小功能 | React+FastAPI | Issues 中 `help wanted` 标签 |
 | ⭐⭐⭐ | 为新游戏写适配器 | Python+DAG | 参考 `card_rpg`/`fps`/`moba` 适配器 |
 
-> 💡 查看 [good first issues](https://github.com/wxhwwla/calc-framework/issues?q=label%3A%22good+first+issue%22) 获取更多带详细说明的入门任务。也可参考 [`docs/plans/good-first-issues.md`](plans/good-first-issues.md) 中的 10 个预写任务。
+> 💡 查看 [good first issues](https://github.com/wxhwwla/calc-framework/issues?q=label%3A%22good+first+issue%22) 获取更多带详细说明的入门任务。也可参考 [`docs/plans/good-first-issues.md`](../plans/good-first-issues.md) 中的 10 个预写任务。
 
 ### 中级任务（半天 → 2 天）
 
@@ -187,4 +187,4 @@
 >
 > 💬 社区讨论：[GitHub Issues](https://github.com/wxhwwla/calc-framework/issues)
 >
-> 📖 更多文档：[项目目标](项目目标.md) · [贡献指南](../CONTRIBUTING.md) · [架构说明](../ARCHITECTURE.md)
+> 📖 更多文档：[项目目标](../项目目标.md) · [贡献指南](../../CONTRIBUTING.md) · [架构说明](../../ARCHITECTURE.md)

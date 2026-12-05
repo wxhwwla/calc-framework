@@ -4,12 +4,22 @@
 
 import asyncio
 import json
-import threading
 import time
+import uuid
 from collections.abc import AsyncGenerator
 from typing import Any
 
 from api.internal.errors import raise_http_from_exc
+from api.search_lib.cancel_registry import (
+    cancel_search_tokens,
+    register_search_token,
+    unregister_search_token,
+)
+from api.search_lib.history_store import (
+    list_search_history,
+    save_search_history,
+    validate_history_entry,
+)
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, model_validator
@@ -473,7 +483,7 @@ async def _search_stream_generator(req: SearchRequest) -> AsyncGenerator[str, No
             optimizer_config_for_search_job,
             prepare_search_job,
         )
-        from games.endfield.calc.search.run.runner import SearchRunner
+        from games.endfield.calc.search.run.runner import SearchCancelToken, SearchRunner
         from games.endfield.data_loading.enemy_eval_params import build_search_job_inputs_from_request
 
     except ImportError:
@@ -506,6 +516,9 @@ async def _search_stream_generator(req: SearchRequest) -> AsyncGenerator[str, No
         queue: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
 
         loop = asyncio.get_event_loop()
+        search_id = uuid.uuid4().hex[:12]
+        cancel_token = SearchCancelToken()
+        register_search_token(search_id, cancel_token)
 
         def _run_search():
             try:
@@ -517,6 +530,7 @@ async def _search_stream_generator(req: SearchRequest) -> AsyncGenerator[str, No
                     equipment_catalog=dict(job.equipment_catalog),
                     config=config,
                     max_workers=req.max_workers,
+                    cancel_token=cancel_token,
                 )
 
                 elapsed = time.time() - start
@@ -561,39 +575,43 @@ async def _search_stream_generator(req: SearchRequest) -> AsyncGenerator[str, No
 
         task = asyncio.get_event_loop().run_in_executor(None, _run_search)
 
-        yield f"data: {json.dumps({'type': 'start', 'total_combinations': total_combinations})}\n\n"
+        try:
+            yield f"data: {json.dumps({'type': 'start', 'search_id': search_id, 'total_combinations': total_combinations})}\n\n"
 
-        while True:
-            try:
-                msg = await asyncio.wait_for(queue.get(), timeout=1.0)
+            while True:
+                try:
+                    msg = await asyncio.wait_for(queue.get(), timeout=1.0)
 
-            except asyncio.TimeoutError:
-                yield f"data: {json.dumps({'type': 'heartbeat'})}\n\n"
+                except asyncio.TimeoutError:
+                    yield f"data: {json.dumps({'type': 'heartbeat'})}\n\n"
 
-                continue
+                    continue
 
-            if msg["type"] == "done":
-                results = msg.pop("top_results", [])
+                if msg["type"] == "done":
+                    results = msg.pop("top_results", [])
 
-                yield f"data: {json.dumps({'type': 'summary', 'total_combinations': msg.get('total_combinations', 0), 'searched_combinations': msg.get('searched_combinations', 0), 'cancelled': msg.get('cancelled', False), 'elapsed_seconds': msg.get('elapsed_seconds', 0)})}\n\n"
+                    yield f"data: {json.dumps({'type': 'summary', 'total_combinations': msg.get('total_combinations', 0), 'searched_combinations': msg.get('searched_combinations', 0), 'cancelled': msg.get('cancelled', False), 'elapsed_seconds': msg.get('elapsed_seconds', 0)})}\n\n"
 
-                for i in range(0, len(results), CHUNK_SIZE):
-                    chunk = results[i : i + CHUNK_SIZE]
+                    for i in range(0, len(results), CHUNK_SIZE):
+                        chunk = results[i : i + CHUNK_SIZE]
 
-                    yield f"data: {json.dumps({'type': 'chunk', 'results': chunk, 'chunk_index': i // CHUNK_SIZE, 'total_chunks': (len(results) + CHUNK_SIZE - 1) // CHUNK_SIZE})}\n\n"
+                        yield f"data: {json.dumps({'type': 'chunk', 'results': chunk, 'chunk_index': i // CHUNK_SIZE, 'total_chunks': (len(results) + CHUNK_SIZE - 1) // CHUNK_SIZE})}\n\n"
 
-                yield f"data: {json.dumps({'type': 'stream_end'})}\n\n"
+                    yield f"data: {json.dumps({'type': 'stream_end'})}\n\n"
 
-                break
+                    break
 
-            elif msg["type"] == "error":
-                from web.backend.bridge import get_logger
+                elif msg["type"] == "error":
+                    from web.backend.bridge import get_logger
 
-                get_logger(__name__).warning("搜索错误: %s", msg.get("message", ""))
-                yield f"data: {json.dumps({'type': 'error', 'message': '搜索过程中出现错误，请重试'})}\n\n"
-                break
+                    get_logger(__name__).warning("搜索错误: %s", msg.get("message", ""))
+                    yield f"data: {json.dumps({'type': 'error', 'message': '搜索过程中出现错误，请重试'})}\n\n"
+                    break
 
-        await task
+            await task
+        finally:
+            cancel_token.cancel()
+            unregister_search_token(search_id)
 
     except Exception as e:
         from web.backend.bridge import get_logger
@@ -617,38 +635,14 @@ async def run_search_stream(req: SearchRequest):
     )
 
 
-# 搜索历史（文件持久化，最近 10 次）
-from api.internal.persistent_store import load_list, save_list
-
-_SEARCH_STORE_KEY = "search_history"
-_search_history: list[dict] = load_list(_SEARCH_STORE_KEY)
-_search_history_lock = threading.Lock()
+class CancelSearchRequest(BaseModel):
+    search_id: str | None = None
 
 
-def list_search_history():
-    """获取搜索历史列表。"""
-    return list(reversed(_search_history))
-
-
-def _validate_history_entry(entry: object) -> dict:
-    """校验搜索历史记录条目的基本合法性。"""
-    if not isinstance(entry, dict):
-        raise HTTPException(status_code=400, detail="历史记录必须是一个 JSON 对象")
-    raw = json.dumps(entry, ensure_ascii=False)
-    if len(raw.encode("utf-8")) > _MAX_HISTORY_ENTRY_BYTES:
-        raise HTTPException(status_code=413, detail=f"单条历史记录不能超过 {_MAX_HISTORY_ENTRY_BYTES // 1024}KB")
-    return dict(entry)
-
-
-def save_search_history(entry: dict):
-    """保存一次搜索记录。"""
-    global _search_history
-    with _search_history_lock:
-        _search_history.append(entry)
-        while len(_search_history) > 10:
-            _search_history.pop(0)
-        save_list(_SEARCH_STORE_KEY, _search_history)
-    return {"message": "ok"}
+@router.post("/cancel")
+def cancel_search(req: CancelSearchRequest | None = None) -> dict[str, Any]:
+    """取消正在进行的流式全量搜索（按 search_id 或取消全部活跃任务）。"""
+    return cancel_search_tokens(req.search_id if req is not None else None)
 
 
 @router.get("/history")
@@ -660,7 +654,7 @@ def list_search_history_route():
 @router.post("/history")
 def save_search_history_route(entry: dict):
     """保存一次搜索记录。"""
-    validated = _validate_history_entry(entry)
+    validated = validate_history_entry(entry)
     return save_search_history(validated)
 
 

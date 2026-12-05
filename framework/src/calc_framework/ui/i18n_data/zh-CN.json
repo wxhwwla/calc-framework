@@ -156,7 +156,8 @@
         "dagDebugger": "DAG 调试器",
         "calcpackViewer": "计算包查看",
         "aiGenerator": "AI 生成器",
-        "ocrLabel": "OCR 标注"
+        "ocrLabel": "OCR 标注",
+        "formulaInverse": "公式反推"
       },
       "newAdapter": {
         "title": "新建适配器",
