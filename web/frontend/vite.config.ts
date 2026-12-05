@@ -57,10 +57,14 @@ export default defineConfig({
         ],
       },
       workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         // 首访只预缓存入口，其余懒加载 chunk/CSS 首次使用时再由 runtimeCaching 缓存。
         globPatterns: ["index.html", "assets/index-*.js"],
         globIgnores: ["**/local-backend.zip", "**/sql-wasm/**", "**/wasm-golden/**"],
         navigateFallback: "/index.html",
+        navigateFallbackDenylist: [/^\/assets\//, /^\/api\//],
         runtimeCaching: [
           {
             // 懒加载的页面 chunk、CSS、字体、图标：用后缓存，不在首访预取。

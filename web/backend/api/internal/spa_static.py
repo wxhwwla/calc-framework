@@ -14,6 +14,9 @@ from starlette.types import Scope
 __all__ = ["SPAStaticFiles"]
 
 
+_NO_CACHE_FILES = frozenset({"", ".", "index.html", "sw.js", "registerSW.js"})
+
+
 class SPAStaticFiles(StaticFiles):
     """静态文件服务；不存在的非 API 路径回退到 ``index.html``。
 
@@ -27,16 +30,20 @@ class SPAStaticFiles(StaticFiles):
     """
 
     async def get_response(self, path: str, scope: Scope) -> Response:
+        normalized = path.replace("\\", "/")
         try:
-            return await super().get_response(path, scope)
+            resp = await super().get_response(path, scope)
+            if normalized in _NO_CACHE_FILES:
+                resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+            return resp
         except HTTPException as exc:
-            # Starlette 在 Windows 上把路径规整为 ``api\\unknown``，先统一分隔符。
-            normalized = path.replace("\\", "/")
             if (
                 exc.status_code == 404
                 and scope.get("method") in {"GET", "HEAD"}
                 and not normalized.startswith("api/")
                 and "." not in PurePosixPath(normalized).name
             ):
-                return await super().get_response("index.html", scope)
+                resp = await super().get_response("index.html", scope)
+                resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+                return resp
             raise
