@@ -79,17 +79,6 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /^https?:\/\/.*\/api\/.*/i,
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "api-cache",
-              expiration: {
-                maxEntries: 50,
-                maxAgeSeconds: 60 * 60 * 24,
-              },
-            },
-          },
-          {
             urlPattern: /\/endfield-dag\.json$/i,
             handler: "CacheFirst",
             options: {
@@ -97,17 +86,6 @@ export default defineConfig({
               expiration: {
                 maxEntries: 2,
                 maxAgeSeconds: 60 * 60 * 24 * 30,
-              },
-            },
-          },
-          {
-            urlPattern: /\/api\/data\/(characters|weapons|equipments)\/detail\/all/i,
-            handler: "StaleWhileRevalidate",
-            options: {
-              cacheName: "game-data-compact",
-              expiration: {
-                maxEntries: 6,
-                maxAgeSeconds: 60 * 60 * 24 * 7,
               },
             },
           },

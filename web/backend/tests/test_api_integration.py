@@ -1125,22 +1125,30 @@ class TestAdapterAssets(unittest.TestCase):
         self.assertTrue(resp.json()["attributes"])
 
     def test_wjdlglr_data_summary(self) -> None:
+        expected = len(
+            json.loads((_REPO / "framework" / "adapters" / "wjdlglr" / "data" / "weapons.json").read_text("utf-8"))
+        )
         resp = self.client.get("/api/adapters/wjdlglr/data-summary")
         self.assertEqual(resp.status_code, 200)
         entities = resp.json()["entities"]
         weapons = next(entity for entity in entities if entity["key"] == "weapons")
         self.assertEqual(weapons["label"], "武器")
-        self.assertEqual(weapons["count"], 571)
+        self.assertGreater(expected, 500)
+        self.assertEqual(weapons["count"], expected)
         self.assertTrue(weapons["read_only"])
 
     def test_wjdlglr_pack_bundle_includes_weapons(self) -> None:
+        expected = len(
+            json.loads((_REPO / "framework" / "adapters" / "wjdlglr" / "data" / "weapons.json").read_text("utf-8"))
+        )
         resp = self.client.get("/api/adapters/wjdlglr/pack-bundle")
         self.assertEqual(resp.status_code, 200)
         data = resp.json()
         self.assertEqual(data["adapter_id"], "wjdlglr")
-        self.assertEqual(len(data["data_files"]["weapons"]), 571)
+        self.assertGreater(expected, 500)
+        self.assertEqual(len(data["data_files"]["weapons"]), expected)
         self.assertEqual(data["meta"]["entry_data"], ["data/weapons.json"])
-        self.assertEqual(data["data_summary"]["weapons"], 571)
+        self.assertEqual(data["data_summary"]["weapons"], expected)
 
     def test_wjdlglr_schema_endpoint(self) -> None:
         resp = self.client.get("/api/adapters/wjdlglr/schema")
@@ -1425,50 +1433,6 @@ class TestOCRBasic(unittest.TestCase):
         )
         # 期望失败 — 不是合法图片
         self.assertIn(resp.status_code, (400, 422, 500, 501))
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-#  TEST CLASS: TestDataMutations
-# ══════════════════════════════════════════════════════════════════════════════
-
-
-class TestDataMutations(unittest.TestCase):
-    """数据 CRUD 变更端点基础测试（只测路由可达性和 422 校验）。"""
-
-    def setUp(self) -> None:
-        from web.backend.tests._admin_test_env import admin_headers, install_test_admin_token
-
-        install_test_admin_token()
-        self.client = TestClient(app)
-        self._admin_headers = admin_headers()
-
-    def tearDown(self) -> None:
-        from web.backend.tests._admin_test_env import remove_test_admin_token
-
-        remove_test_admin_token()
-
-    def test_create_character_empty_body_returns_422(self) -> None:
-        resp = self.client.post("/api/data/characters", json={}, headers=self._admin_headers)
-        self.assertIn(resp.status_code, (400, 422))
-
-    def test_create_weapon_empty_body_returns_422(self) -> None:
-        resp = self.client.post("/api/data/weapons", json={}, headers=self._admin_headers)
-        self.assertIn(resp.status_code, (400, 422))
-
-    def test_create_equipment_empty_body_returns_422(self) -> None:
-        resp = self.client.post("/api/data/equipments", json={}, headers=self._admin_headers)
-        self.assertIn(resp.status_code, (400, 422))
-
-    def test_delete_nonexistent_character_returns_404(self) -> None:
-        resp = self.client.delete(
-            "/api/data/characters/NONEXISTENT_NAME_XYZ",
-            headers=self._admin_headers,
-        )
-        self.assertEqual(resp.status_code, 404)
-
-    def test_delete_without_admin_token_returns_401(self) -> None:
-        resp = self.client.delete("/api/data/characters/NONEXISTENT_NAME_XYZ")
-        self.assertEqual(resp.status_code, 401)
 
 
 # ══════════════════════════════════════════════════════════════════════════════

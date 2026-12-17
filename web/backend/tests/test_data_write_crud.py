@@ -230,3 +230,36 @@ class TestDagVerifyUsesRealAdapterNames:
             return resp.json()["outputs"]["最终攻击力"]
 
         assert verify(1) != verify(90)
+
+
+class TestDataMutations:
+    """数据 CRUD 变更端点基础测试（只测路由可达性和 422 校验）。"""
+
+    @pytest.fixture(autouse=True)
+    def _admin_env(self) -> Iterator[None]:
+        install_test_admin_token()
+        yield
+        remove_test_admin_token()
+
+    def test_create_character_empty_body_returns_422(self, client: TestClient) -> None:
+        resp = client.post("/api/data/characters", json={}, headers=admin_headers())
+        assert resp.status_code in (400, 422)
+
+    def test_create_weapon_empty_body_returns_422(self, client: TestClient) -> None:
+        resp = client.post("/api/data/weapons", json={}, headers=admin_headers())
+        assert resp.status_code in (400, 422)
+
+    def test_create_equipment_empty_body_returns_422(self, client: TestClient) -> None:
+        resp = client.post("/api/data/equipments", json={}, headers=admin_headers())
+        assert resp.status_code in (400, 422)
+
+    def test_delete_nonexistent_character_returns_404(self, client: TestClient) -> None:
+        resp = client.delete(
+            "/api/data/characters/NONEXISTENT_NAME_XYZ",
+            headers=admin_headers(),
+        )
+        assert resp.status_code == 404
+
+    def test_delete_without_admin_token_returns_401(self, client: TestClient) -> None:
+        resp = client.delete("/api/data/characters/NONEXISTENT_NAME_XYZ")
+        assert resp.status_code == 401
