@@ -54,6 +54,32 @@ def test_tunnel_same_origin_post_allowed() -> None:
     assert response.status_code == 200
 
 
+def test_tunnel_x_forwarded_proto_https_allowed() -> None:
+    """反代 TLS 终结后以 HTTP 转发到后端并携带 X-Forwarded-Proto: https 时，同源 POST 应放行。"""
+    client = TestClient(_make_app(), base_url="http://dove-magnitude-runner.ngrok-free.dev")
+    response = client.post(
+        "/api/x",
+        headers={
+            "origin": "https://dove-magnitude-runner.ngrok-free.dev",
+            "x-forwarded-proto": "https",
+        },
+    )
+    assert response.status_code == 200
+
+
+def test_tunnel_x_forwarded_proto_invalid_rejected() -> None:
+    """非 http/https 的 X-Forwarded-Proto 不得被拼接进同源判定。"""
+    client = TestClient(_make_app(), base_url="http://dove-magnitude-runner.ngrok-free.dev")
+    response = client.post(
+        "/api/x",
+        headers={
+            "origin": "https://dove-magnitude-runner.ngrok-free.dev",
+            "x-forwarded-proto": "ftp",
+        },
+    )
+    assert response.status_code == 403
+
+
 def test_cross_origin_post_rejected() -> None:
     """第三方 Origin 仍返回 403。"""
     client = TestClient(_make_app(), base_url="http://testserver")

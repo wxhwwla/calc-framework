@@ -3,6 +3,8 @@
 [![Game CI](https://github.com/wxhwwla/calc-framework/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/wxhwwla/calc-framework/actions/workflows/ci.yml)
 [![Framework CI](https://github.com/wxhwwla/calc-framework/actions/workflows/framework-ci.yml/badge.svg?branch=develop)](https://github.com/wxhwwla/calc-framework/actions/workflows/framework-ci.yml)
 [![Web CI](https://github.com/wxhwwla/calc-framework/actions/workflows/web-ci.yml/badge.svg?branch=develop)](https://github.com/wxhwwla/calc-framework/actions/workflows/web-ci.yml)
+[![Type Check](https://github.com/wxhwwla/calc-framework/actions/workflows/typecheck.yml/badge.svg?branch=develop)](https://github.com/wxhwwla/calc-framework/actions/workflows/typecheck.yml)
+[![Web E2E](https://github.com/wxhwwla/calc-framework/actions/workflows/web-e2e.yml/badge.svg?branch=develop)](https://github.com/wxhwwla/calc-framework/actions/workflows/web-e2e.yml)
 [![Security Audit](https://github.com/wxhwwla/calc-framework/actions/workflows/security-audit.yml/badge.svg?branch=develop)](https://github.com/wxhwwla/calc-framework/actions/workflows/security-audit.yml)
 
 # Calc Framework — Universal Game Damage Calculator
@@ -27,7 +29,7 @@
 
 *or* [Download Desktop App](https://github.com/wxhwwla/calc-framework/releases)
 
-> 📖 [Player Guide](docs/player-guide.md)
+> 📖 [Player Guide](docs/guides/player-guide.md)
 
 </td>
 <td align="center" width="50%">
@@ -39,6 +41,8 @@
 ```bash
 git clone https://github.com/wxhwwla/calc-framework
 cd calc-framework
+pip install -e "framework[dev,ui]"
+pip install -e "games/endfield[dev]"
 python scripts/main_launcher.py
 # Windows, no console window: pythonw scripts/main_launcher.py
 ```
@@ -67,11 +71,13 @@ Point your MCP client (Claude Code / Cursor / VS Code) at that command — see [
 | **This page** | First-time visitors, GitHub homepage |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) ([中文](ARCHITECTURE_zh.md)) | System architecture overview |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) ([中文](CONTRIBUTING_zh.md)) | How to contribute |
-| [`docs/contributor-pathways.md`](docs/contributor-pathways.md) | Player → Contributor pathways |
+| [`docs/guides/contributor-pathways.md`](docs/guides/contributor-pathways.md) | Player → Contributor pathways |
 | [`CONTEXT.md`](CONTEXT.md) ([中文](CONTEXT_zh.md)) | Domain terminology |
 | [`docs/项目目标.md`](docs/项目目标.md) | Project vision & roadmap (ZH) |
 | [`docs/操作指令集.md`](docs/操作指令集.md) | Command reference (ZH) |
 | [`docs/数据来源与许可.md`](docs/数据来源与许可.md) | Licensing & data sources (ZH) |
+| [`docs/隐私与AI数据处理.md`](docs/隐私与AI数据处理.md) | Privacy & AI data handling (ZH) |
+| [`docs/ops/Docker部署与数据运维.md`](docs/ops/Docker部署与数据运维.md) | Docker deployment, backup & restore (ZH) |
 | [`games/endfield/README.md`](games/endfield/README.md) | Endfield package details |
 
 ---
@@ -85,7 +91,7 @@ Point your MCP client (Claude Code / Cursor / VS Code) at that command — see [
 │   └── adapters/                 #   Game adapters (endfield, arknights, card_rpg, fps, moba, wjdlglr)
 ├── web/                          # React + FastAPI full-stack web app
 │   ├── backend/                  #   FastAPI backend (/api/*)
-│   │   └── api/                  #     routes + internal/ entity/ search_lib/ … (see docs §4.188)
+│   │   └── api/                  #     routes, entity, search & internal modules
 │   ├── frontend/                 #   React frontend (TypeScript + MUI + Vite)
 │   └── hub/                      #   Calc Hub — static marketplace
 ├── games/                        # Game adapter packages
@@ -115,6 +121,8 @@ Point your MCP client (Claude Code / Cursor / VS Code) at that command — see [
 ### Option 2: Desktop App
 
 Download the installer from [Releases](https://github.com/wxhwwla/calc-framework/releases).
+
+> ⚠️ **Current Releases are an older pre-release.** The latest published asset is still `v0.7.0-beta` (2026-06-04, `games.zip` / `tools.zip` only); it does **not** include the current source features. The current installer built from source is named `GameCalcPlatform_Setup_v<version>.exe`. Until a new tagged Release is published, use the Web demo or build from source.
 
 ### Option 3: Run from Source (Developers)
 
@@ -148,14 +156,23 @@ python -m games.endfield.main
 
 </details>
 
-### Option 4: Web Version (Local)
+### Option 4: Self-host with Docker
+
+```bash
+docker compose up --build -d
+# Open http://localhost:8000
+```
+
+The compose stack includes persistent volumes for Hub data, API keys and user history, plus a health check that verifies both storage writes and API readiness. Set `CALC_ADMIN_TOKEN` before using admin write APIs. See [Docker deployment & operations](docs/ops/Docker部署与数据运维.md).
+
+### Option 5: Web Version (Local Development)
 
 ```powershell
 # Backend
-cd web/backend && pip install -r requirements.txt && uvicorn main:app --reload --port 8002
+cd web/backend && pip install -r requirements.txt && uvicorn main:app --reload --port 8180
 
 # Frontend (separate terminal)
-cd web/frontend && npm install && npm run dev
+cd web/frontend && npm ci && npm run dev
 ```
 
 ---
@@ -199,7 +216,7 @@ cd web/frontend && npm install && npm run dev
 - **Cross-genre**: Verified with card_rpg (9 nodes), moba (7), fps (8) adapters, plus a wjdlglr eight-zone adapter (104 nodes, 16 target DPM outputs with a dedicated hit-rate zone, three-level ship/weapon cascade, weapon detail panel, energy/kinetic armor selection)
 - **Theme Manager**: Dark / Light / High Contrast with dynamic QSS generation
 - **i18n**: Web (react-i18next, ~890 entries per language) + Desktop (DesktopTranslator, 1046 keys per language, en/zh-CN)
-- **AI Build Recommendation**: Natural language → optimal loadout, multi-turn chat, semantic search, AI formula parsing
+- **AI Build Recommendation** (experimental): Natural language → DAG baseline suggestion, multi-turn chat, semantic search, AI formula parsing; not an exhaustive optimum search
 - **MCP Builder Server**: `tools/calc_mcp/` exposes 13 deterministic tools (templates, schemas, guides, generate, scaffold, validate, smoke-test, pack/import) so a host AI can build a new game calculator end-to-end from a cloned repo
 - **SaaS API**: API Key management + rate limiting + usage statistics
 
@@ -207,13 +224,28 @@ cd web/frontend && npm install && npm run dev
 
 | Web Page | Desktop Equivalent | Route |
 |----------|-------------------|-------|
-| Damage Calculator | `main.py` (desktop) / FastAPI+React (web) | `/` |
+| Damage Calculator | `main.py` (desktop) / FastAPI+React (web) | `/compute` |
 | Infinite Lagrange Calculator | `games/wjdlglr/main.py` / generic `AdapterGamePage` | `/wjdlglr` |
 | Data Designer | Dev toolkit | `/designer` |
 | Pack Designer | Dev toolkit | `/pack-designer` |
-| Calc Hub Marketplace | — | `/marketplace` |
+| Calc Hub Marketplace | — | `/hub` |
 
 The Web version shares `layout.json` / `attr_schema.json` / DAG files / data JSON with the desktop version. One codebase, two rendering targets.
+
+---
+
+## Support Matrix
+
+| Component | Desktop | Web | Status |
+|-----------|---------|-----|--------|
+| Endfield damage calculator | ✅ launcher / exe | ✅ `/compute` | Stable (data synced from BWIKI) |
+| Arknights calculator | ✅ launcher / exe | ✅ `/arknights` | Beta |
+| Infinite Lagrange calculator | ✅ launcher / exe | ✅ `/wjdlglr` | Beta |
+| Generic adapters (`framework/adapters/`) | ✅ CalcPack viewer | ✅ adapter marketplace | Beta / experimental |
+
+**Python versions**: CI continuously verifies **3.12**. `framework` declares **≥3.11**; `games/endfield` declares **≥3.10**. Other versions are not continuously tested.
+
+**Non-goals**: game data is community-maintained and not officially verified; no commercial license is granted; self-hosted Web availability/SLA is not guaranteed; AI features are experimental and do not guarantee "optimal" results.
 
 ---
 
@@ -251,12 +283,23 @@ result = adapter.fit(data)  # auto-match by data length
 
 ## Testing
 
-```powershell
-# Framework tests
-cd framework && pytest tests/ -q
+Run the following from the repository root unless the block changes directory:
 
-# Endfield tests (full suite)
-cd games/endfield && pytest tests/ -q
+```powershell
+python -m pytest framework/tests -q
+python -m pytest games/endfield/tests -q
+python -m pytest games/arknights/tests -q
+python -m pytest tools/tests -q
+python -m pytest web/backend/tests -q
+pyright  # Install with: pip install pyright
+python tools/quality/npm_audit_gate.py --cwd web/frontend --audit-level low
+
+cd web/frontend
+npm ci
+npm test
+npm run lint
+npm run build
+npm run check:build
 ```
 
 [![CI](https://github.com/wxhwwla/calc-framework/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/wxhwwla/calc-framework/actions/workflows/ci.yml)

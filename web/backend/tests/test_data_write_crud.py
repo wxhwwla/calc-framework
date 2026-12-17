@@ -192,3 +192,74 @@ class TestDataWriteCrudWithToken:
         assert resp.status_code == 200
         ids = [p["id"] for p in resp.json()]
         assert "endfield" in ids
+
+
+class TestDagVerifyUsesRealAdapterNames:
+    def test_endfield_verify_succeeds(self, client: TestClient) -> None:
+        resp = client.post(
+            "/api/data/dag-verify",
+            json={"profile_id": "endfield", "entity_key": "characters", "entity_name": "陈千语", "level": 90},
+        )
+
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["outputs"]
+
+    def test_arknights_profile_uses_packaged_standard_data(self) -> None:
+        from api.entity.profiles import get_entity
+
+        from utils.game_data_paths import ARKNIGHTS_OPERATORS_STANDARD
+
+        assert get_entity("arknights", "operators").path == ARKNIGHTS_OPERATORS_STANDARD
+
+    def test_arknights_verify_succeeds(self, client: TestClient) -> None:
+        resp = client.post(
+            "/api/data/dag-verify",
+            json={"profile_id": "arknights", "entity_key": "operators", "entity_name": "风笛", "level": 90},
+        )
+
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["outputs"]
+
+    def test_arknights_verify_uses_operator_level(self, client: TestClient) -> None:
+        def verify(level: int) -> float:
+            resp = client.post(
+                "/api/data/dag-verify",
+                json={"profile_id": "arknights", "entity_key": "operators", "entity_name": "风笛", "level": level},
+            )
+            assert resp.status_code == 200, resp.text
+            return resp.json()["outputs"]["最终攻击力"]
+
+        assert verify(1) != verify(90)
+
+
+class TestDataMutations:
+    """数据 CRUD 变更端点基础测试（只测路由可达性和 422 校验）。"""
+
+    @pytest.fixture(autouse=True)
+    def _admin_env(self) -> Iterator[None]:
+        install_test_admin_token()
+        yield
+        remove_test_admin_token()
+
+    def test_create_character_empty_body_returns_422(self, client: TestClient) -> None:
+        resp = client.post("/api/data/characters", json={}, headers=admin_headers())
+        assert resp.status_code in (400, 422)
+
+    def test_create_weapon_empty_body_returns_422(self, client: TestClient) -> None:
+        resp = client.post("/api/data/weapons", json={}, headers=admin_headers())
+        assert resp.status_code in (400, 422)
+
+    def test_create_equipment_empty_body_returns_422(self, client: TestClient) -> None:
+        resp = client.post("/api/data/equipments", json={}, headers=admin_headers())
+        assert resp.status_code in (400, 422)
+
+    def test_delete_nonexistent_character_returns_404(self, client: TestClient) -> None:
+        resp = client.delete(
+            "/api/data/characters/NONEXISTENT_NAME_XYZ",
+            headers=admin_headers(),
+        )
+        assert resp.status_code == 404
+
+    def test_delete_without_admin_token_returns_401(self, client: TestClient) -> None:
+        resp = client.delete("/api/data/characters/NONEXISTENT_NAME_XYZ")
+        assert resp.status_code == 401

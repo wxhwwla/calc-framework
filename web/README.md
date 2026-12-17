@@ -110,7 +110,7 @@ npm run check:build # 校验 PWA 预缓存与首屏 modulepreload
 
 ### 限速与 Worker 数
 
-应用层限速（`RateLimitMiddleware`）为**进程内内存**实现，默认 **单 worker** 即可。仅 `/api/*` 计入限速与 usage，静态资源与前端路由不限速；匿名额度按客户端 IP 分桶。经 tunnel / 反向代理部署时用 `uvicorn ... --proxy-headers --forwarded-allow-ips 127.0.0.1` 取真实 IP。多 worker 时请设置 `CALC_DISABLE_RATE_LIMIT=1` 并在 nginx / 网关层限速。详见 [`docs/Web后端限速与多Worker.md`](../docs/Web后端限速与多Worker.md)。
+应用层限速（`RateLimitMiddleware`）为**进程内内存**实现，默认 **单 worker** 即可。仅 `/api/*` 计入限速与 usage，静态资源与前端路由不限速；匿名额度按客户端 IP 分桶。经 tunnel / 反向代理部署时用 `uvicorn ... --proxy-headers --forwarded-allow-ips 127.0.0.1` 取真实 IP。多 worker 时请设置 `CALC_DISABLE_RATE_LIMIT=1` 并在 nginx / 网关层限速。详见 [`docs/ops/Web后端限速与多Worker.md`](../docs/ops/Web后端限速与多Worker.md)。
 
 CSRF 校验默认放行同源请求（Origin 与请求 `scheme://host` 一致）与 Vite 开发源；测试环境可用 `CALC_DISABLE_CSRF=1` 关闭。
 
@@ -130,6 +130,10 @@ CSRF 校验默认放行同源请求（Origin 与请求 `scheme://host` 一致）
 
 默认 JSON API 请求体上限 **1 MiB**（`ContentSizeLimitMiddleware`）。上传路径放宽：`/api/ocr/` 5 MiB、`/api/hub/` 15 MiB。环境变量 `CALC_MAX_BODY_BYTES` / `CALC_DISABLE_BODY_LIMIT`。nginx 可配置 `client_max_body_size` 作为外层限制。
 
+### 隐私与 AI 数据处理
+
+AI 对话内容与 API Key 会经后端转发给用户配置的第三方服务；本项目不持久化 Key 与对话。数据流、保留期限与删除方式见 [`docs/隐私与AI数据处理.md`](../docs/隐私与AI数据处理.md)。
+
 ### PythonAnywhere（WSGI，已弃用）
 
 项目已不再部署到 PythonAnywhere。当前由维护者本机 + ngrok 固定域名自托管：
@@ -139,13 +143,17 @@ python -m uvicorn main:app --app-dir web/backend --host 127.0.0.1 --port 8000 --
 ngrok http 8000
 ```
 
-详见 [`docs/操作指令集.md`](../docs/操作指令集.md) §6 与 [`docs/Web后端限速与多Worker.md`](../docs/Web后端限速与多Worker.md)。
+详见 [`docs/操作指令集.md`](../docs/操作指令集.md) §6 与 [`docs/ops/Web后端限速与多Worker.md`](../docs/ops/Web后端限速与多Worker.md)。
 
 ### Docker
 
 ```bash
-docker compose up
+docker compose up -d --build
 ```
+
+运行数据（Hub 市场、API Key/用量、历史记录）保存在具名卷中；健康检查同时验证
+状态目录可写与 `/api/health`。备份、恢复、升级与回滚见
+[`docs/Docker部署与数据运维.md`](../docs/Docker部署与数据运维.md)。
 
 ### 本地打包（PyInstaller）
 

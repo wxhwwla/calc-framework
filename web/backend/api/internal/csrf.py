@@ -56,11 +56,13 @@ def _is_safe_path(path: str) -> bool:
 
 
 def _request_origin(request: Request) -> str:
-    """当前请求自身的来源（``scheme://host``），用于同源判定。"""
-    host = request.headers.get("host", "").strip()
+    """当前请求自身的来源（``scheme://host``），用于同源判定（兼容反代 TLS 终结）。"""
+    host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").split(",")[0].strip()
     if not host:
         return ""
-    return f"{request.url.scheme}://{host}".rstrip("/")
+    forwarded_proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+    scheme = forwarded_proto if forwarded_proto in ("http", "https") else request.url.scheme
+    return f"{scheme}://{host}".rstrip("/")
 
 
 def _origin_allowed(origin: str, request: Request) -> bool:

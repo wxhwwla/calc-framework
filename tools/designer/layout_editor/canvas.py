@@ -138,6 +138,9 @@ class _ControlItem(QGraphicsRectItem):
         return self._var_name
 
 
+_INPUT_PREFIXES = ("character.", "weapon.", "equipment.", "enemy.", "user.", "user_input.")
+
+
 class _SectionItem(QGraphicsRectItem):
     """画布上的一个 Section 区块。"""
 
@@ -149,6 +152,7 @@ class _SectionItem(QGraphicsRectItem):
         columns: int,
         widget_type: str = "",
         widget_config: dict | None = None,
+        tab: str = "",
         parent=None,
     ):
         h = _SECTION_HEADER_H + _CONTROL_MARGIN
@@ -158,6 +162,7 @@ class _SectionItem(QGraphicsRectItem):
         self._columns = columns
         self._widget_type = widget_type
         self._widget_config = widget_config or {}
+        self._tab = tab
         self._title = title
         self._controls: list[_ControlItem] = []
 
@@ -286,27 +291,10 @@ class _SectionItem(QGraphicsRectItem):
                 type="widget",
                 widget_type=self._widget_type,
                 widget_config=dict(self._widget_config),
+                tab=self._tab,
             )
-        inp_vars = [
-            c.var_name
-            for c in self._controls
-            if c.var_name.startswith("character.")
-            or c.var_name.startswith("weapon.")
-            or c.var_name.startswith("equipment.")
-            or c.var_name.startswith("enemy.")
-            or c.var_name.startswith("user.")
-        ]
-        out_vars = [
-            c.var_name
-            for c in self._controls
-            if not (
-                c.var_name.startswith("character.")
-                or c.var_name.startswith("weapon.")
-                or c.var_name.startswith("equipment.")
-                or c.var_name.startswith("enemy.")
-                or c.var_name.startswith("user.")
-            )
-        ]
+        inp_vars = [c.var_name for c in self._controls if c.var_name.startswith(_INPUT_PREFIXES)]
+        out_vars = [c.var_name for c in self._controls if not c.var_name.startswith(_INPUT_PREFIXES)]
         if self._section_type == "inputs":
             return Section(
                 id=self._section_id,
@@ -315,6 +303,7 @@ class _SectionItem(QGraphicsRectItem):
                 variables=inp_vars,
                 outputs=[],
                 columns=self._columns,
+                tab=self._tab,
             )
         else:
             return Section(
@@ -324,6 +313,7 @@ class _SectionItem(QGraphicsRectItem):
                 variables=[],
                 outputs=out_vars,
                 columns=self._columns,
+                tab=self._tab,
             )
 
 
@@ -1006,7 +996,9 @@ class LayoutCanvasPanel(QWidget):
         self._section_id_counter = 0
         for i, sec in enumerate(layout.sections):
             self._section_id_counter += 1
-            sec_item = _SectionItem(sec.id, sec.title, sec.type, sec.columns, sec.widget_type, dict(sec.widget_config))
+            sec_item = _SectionItem(
+                sec.id, sec.title, sec.type, sec.columns, sec.widget_type, dict(sec.widget_config), tab=sec.tab
+            )
             sec_item.setPos(30 + (i % 2) * 60, 30 + (i % 2) * 30)
             self._scene.addItem(sec_item)
             if sec.type == "widget":
@@ -1028,18 +1020,19 @@ class LayoutCanvasPanel(QWidget):
         for item in self._scene.items():
             if isinstance(item, _SectionItem):
                 sec = item.to_section()
-                sections.append(
-                    {
-                        "id": sec.id,
-                        "type": sec.type,
-                        "title": sec.title,
-                        "variables": sec.variables,
-                        "outputs": sec.outputs,
-                        "columns": sec.columns,
-                        "widget_type": sec.widget_type,
-                        "widget_config": sec.widget_config,
-                    }
-                )
+                sec_dict = {
+                    "id": sec.id,
+                    "type": sec.type,
+                    "title": sec.title,
+                    "variables": sec.variables,
+                    "outputs": sec.outputs,
+                    "columns": sec.columns,
+                    "widget_type": sec.widget_type,
+                    "widget_config": sec.widget_config,
+                }
+                if sec.tab:
+                    sec_dict["tab"] = sec.tab
+                sections.append(sec_dict)
         return {
             "schema_version": "ui-v1",
             "name": self._adapter_name or "Computed Layout",

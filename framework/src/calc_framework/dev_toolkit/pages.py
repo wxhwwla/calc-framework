@@ -20,6 +20,7 @@ from .pages_graph_editor import _GraphEditorPage
 from .pages_tools import (
     _DebuggerPage,
     _GeneratorPage,
+    _InversePage,
     _OcrPage,
     _ViewerPage,
 )
@@ -33,3 +34,4 @@ _register_page("dag_debugger", _DebuggerPage)
 _register_page("calcpack_viewer", _ViewerPage)
 _register_page("ai_generator", _GeneratorPage)
 _register_page("ocr_label", _OcrPage)
+_register_page("formula_inverse", _InversePage)

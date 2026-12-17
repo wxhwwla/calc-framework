@@ -57,10 +57,14 @@ export default defineConfig({
         ],
       },
       workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         // 首访只预缓存入口，其余懒加载 chunk/CSS 首次使用时再由 runtimeCaching 缓存。
         globPatterns: ["index.html", "assets/index-*.js"],
         globIgnores: ["**/local-backend.zip", "**/sql-wasm/**", "**/wasm-golden/**"],
         navigateFallback: "/index.html",
+        navigateFallbackDenylist: [/^\/assets\//, /^\/api\//],
         runtimeCaching: [
           {
             // 懒加载的页面 chunk、CSS、字体、图标：用后缓存，不在首访预取。
@@ -75,17 +79,6 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /^https?:\/\/.*\/api\/.*/i,
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "api-cache",
-              expiration: {
-                maxEntries: 50,
-                maxAgeSeconds: 60 * 60 * 24,
-              },
-            },
-          },
-          {
             urlPattern: /\/endfield-dag\.json$/i,
             handler: "CacheFirst",
             options: {
@@ -93,17 +86,6 @@ export default defineConfig({
               expiration: {
                 maxEntries: 2,
                 maxAgeSeconds: 60 * 60 * 24 * 30,
-              },
-            },
-          },
-          {
-            urlPattern: /\/api\/data\/(characters|weapons|equipments)\/detail\/all/i,
-            handler: "StaleWhileRevalidate",
-            options: {
-              cacheName: "game-data-compact",
-              expiration: {
-                maxEntries: 6,
-                maxAgeSeconds: 60 * 60 * 24 * 7,
               },
             },
           },

@@ -44,7 +44,7 @@ class TestLegalAttribution(unittest.TestCase):
             data_license_local_path(),
             notices_local_path(),
             REPO_ROOT / "docs" / "商业许可要点.md",
-            REPO_ROOT / "docs" / "合规自查清单.md",
+            REPO_ROOT / "docs" / "ops" / "合规自查清单.md",
             REPO_ROOT / "tools" / "bwiki_scout" / "scout.py",
         ]
 

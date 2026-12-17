@@ -69,6 +69,7 @@ _GROUP_PAGE_MAP = [
     ("calcpack_viewer", "development"),
     ("ai_generator", "development"),
     ("ocr_label", "development"),
+    ("formula_inverse", "development"),
 ]
 
 _TAB_KEY_MAP = {
@@ -81,6 +82,7 @@ _TAB_KEY_MAP = {
     "calcpack_viewer": "desktop.devToolkit.tabs.calcpackViewer",
     "ai_generator": "desktop.devToolkit.tabs.aiGenerator",
     "ocr_label": "desktop.devToolkit.tabs.ocrLabel",
+    "formula_inverse": "desktop.devToolkit.tabs.formulaInverse",
 }
 
 _GROUP_KEY_MAP = {

@@ -15,8 +15,9 @@ from calc_framework.dag.block_cache import (
     _resolve_block_outputs,
     _stable_hash_int,
 )
-from calc_framework.dag.graph_types import DAGGraph, DAGOutput, DAGSubgraph
-from calc_framework.dag.node_types import CallNode, ConstNode, VarNode
+from calc_framework.dag.engine import evaluate_graph
+from calc_framework.dag.graph_types import DAGGraph, DAGOutput, DAGSubgraph, DAGVariable
+from calc_framework.dag.node_types import BinaryNode, CallNode, ConstNode, VarNode
 
 
 class TestBlockCache:
@@ -335,3 +336,74 @@ class TestResolveBlockOutputs:
         values = {"call1.out": 42.0}
         result = _resolve_block_outputs(graph, expanded, "call1", values)
         assert result.get("result") == 42.0
+
+
+class TestBlockCacheBehavioral:
+    """行为测试：冷启动填充、计算节点上游变更失效、跨块级联失效。"""
+
+    @staticmethod
+    def _make_double_subgraph() -> DAGSubgraph:
+        return DAGSubgraph(
+            parameters={"x": DAGVariable(type="float", source="user_input", default=0.0)},
+            nodes={
+                "two": ConstNode(value=2.0),
+                "doubled": BinaryNode(op="*", lhs="x", rhs="two"),
+            },
+            outputs={"out": DAGOutput(node="doubled", is_primary=True)},
+        )
+
+    def test_cold_evaluate_populates_cache_and_hits_on_repeat(self) -> None:
+        graph = DAGGraph(
+            nodes={
+                "a": VarNode(path="stats.a"),
+                "blk": CallNode(subgraph="dbl", bindings={"x": "a"}),
+            },
+            subgraphs={"dbl": self._make_double_subgraph()},
+            outputs={"res": DAGOutput(node="blk")},
+        )
+        cache = BlockCache()
+        r1 = evaluate_graph(graph, {"stats": {"a": 5.0}}, block_cache=cache)
+        assert r1.outputs["res"] == 10.0
+        assert len(cache) == 1
+
+        r2 = evaluate_graph(graph, {"stats": {"a": 5.0}}, block_cache=cache)
+        assert r2.outputs["res"] == 10.0
+
+    def test_computed_node_input_change_invalidates_cache(self) -> None:
+        graph = DAGGraph(
+            nodes={
+                "a": VarNode(path="stats.a"),
+                "b": VarNode(path="stats.b"),
+                "sum_ab": BinaryNode(op="+", lhs="a", rhs="b"),
+                "blk": CallNode(subgraph="dbl", bindings={"x": "sum_ab"}),
+            },
+            subgraphs={"dbl": self._make_double_subgraph()},
+            outputs={"res": DAGOutput(node="blk")},
+        )
+        cache = BlockCache()
+        r1 = evaluate_graph(graph, {"stats": {"a": 3.0, "b": 4.0}}, block_cache=cache)
+        assert r1.outputs["res"] == 14.0
+        assert len(cache) == 1
+
+        r2 = evaluate_graph(graph, {"stats": {"a": 3.0, "b": 10.0}}, block_cache=cache)
+        assert r2.outputs["res"] == 26.0
+
+    def test_transitive_call_node_via_computed_node_invalidates(self) -> None:
+        graph = DAGGraph(
+            nodes={
+                "a": VarNode(path="stats.a"),
+                "c1": CallNode(subgraph="dbl", bindings={"x": "a"}),
+                "one": ConstNode(value=1.0),
+                "mid": BinaryNode(op="+", lhs="c1", rhs="one"),
+                "c2": CallNode(subgraph="dbl", bindings={"x": "mid"}),
+            },
+            subgraphs={"dbl": self._make_double_subgraph()},
+            outputs={"res": DAGOutput(node="c2")},
+        )
+        cache = BlockCache()
+        r1 = evaluate_graph(graph, {"stats": {"a": 2.0}}, block_cache=cache)
+        assert r1.outputs["res"] == 10.0
+        assert len(cache) == 2
+
+        r2 = evaluate_graph(graph, {"stats": {"a": 5.0}}, block_cache=cache)
+        assert r2.outputs["res"] == 22.0

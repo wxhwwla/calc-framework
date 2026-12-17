@@ -286,3 +286,22 @@ class _OcrPage(QWidget):
         except Exception as exc:
             logger.exception("加载 OCR 标注失败")
             layout.addWidget(QLabel(tr("desktop.devToolkit.loadPageFailed", error=exc)))
+
+
+class _InversePage(QWidget):
+    """公式反推页面 — 包装 InverseTab。"""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        try:
+            _ensure_repo_on_path()
+            from PySide6.QtGui import QFont
+            from tools.endfield_designer.inverse_tab import InverseTab
+
+            self._tab = InverseTab(QFont("Microsoft YaHei", 11), QFont("Microsoft YaHei", 9))
+            layout.addWidget(self._tab)
+        except Exception as exc:
+            logger.exception("加载公式反推失败")
+            layout.addWidget(QLabel(tr("desktop.devToolkit.loadPageFailed", error=exc)))

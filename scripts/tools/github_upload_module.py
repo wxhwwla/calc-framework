@@ -1151,7 +1151,7 @@ def _commit_with_message(message: str) -> None:
         f.write("\n")
 
     try:
-        run_git(["commit", *extra, "-F", msg_path])
+        run_git(["commit", *extra, "-F", msg_path], timeout=180)
 
     except subprocess.CalledProcessError as exc:
         print("[错误] git commit 失败（常见原因：pre-commit / ruff 未通过）")

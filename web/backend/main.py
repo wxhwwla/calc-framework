@@ -25,12 +25,13 @@ from api.hub import router as hub_router
 from api.internal.csrf import CSRFSkipMiddleware
 from api.internal.security_headers import SecurityMiddleware
 from api.internal.spa_static import SPAStaticFiles
+from api.internal.startup_config import run_startup_config_checks
 from api.ocr import router as ocr_router
 from api.packaging.contribute import router as contribute_router
 from api.packaging.pack import router as pack_router
 from api.plugins import router as plugins_router
 from api.search import router as search_router
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -40,6 +41,9 @@ from web.backend.bridge import get_logger, setup_logging
 setup_logging(level="INFO", console=True)
 
 logger = get_logger(__name__)
+
+# 启动自检：pepper 显式配置但过短时直接失败；缺失仅警告（SaaS 可选）
+run_startup_config_checks()
 
 
 app = FastAPI(title="Calc Framework Web API", version="1.0.0", docs_url="/api/docs", redoc_url="/api/redoc")
@@ -199,7 +203,10 @@ def download_client():
     """下载本地搜索服务器（PyInstaller 打包，双击即可运行）。"""
     from api.internal.download_client import build_client_download
 
-    content, filename, media_type = build_client_download()
+    try:
+        content, filename, media_type = build_client_download()
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
     return Response(
         content=content,
         media_type=media_type,

@@ -81,7 +81,9 @@ class TestLoadAdapterDir:
         assert data["meta.json"]["name"] == "无尽的拉格朗日 武器输出计算器"
         assert data["dag/formula.dag.json"]["schema_version"] == "dag-v1"
         assert data["ui/layout.json"]["sections"]
-        assert len(data["data/weapons.json"]) == 571
+        expected = json.loads((_WJDLGLR_DIR / "data" / "weapons.json").read_text(encoding="utf-8"))
+        assert len(expected) > 500
+        assert len(data["data/weapons.json"]) == len(expected)
 
     def test_missing_meta_raises(self, tmp_path: Path) -> None:
         with pytest.raises(FileNotFoundError):

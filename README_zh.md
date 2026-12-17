@@ -3,6 +3,8 @@
 [![Game CI](https://github.com/wxhwwla/calc-framework/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/wxhwwla/calc-framework/actions/workflows/ci.yml)
 [![Framework CI](https://github.com/wxhwwla/calc-framework/actions/workflows/framework-ci.yml/badge.svg?branch=develop)](https://github.com/wxhwwla/calc-framework/actions/workflows/framework-ci.yml)
 [![Web CI](https://github.com/wxhwwla/calc-framework/actions/workflows/web-ci.yml/badge.svg?branch=develop)](https://github.com/wxhwwla/calc-framework/actions/workflows/web-ci.yml)
+[![Type Check](https://github.com/wxhwwla/calc-framework/actions/workflows/typecheck.yml/badge.svg?branch=develop)](https://github.com/wxhwwla/calc-framework/actions/workflows/typecheck.yml)
+[![Web E2E](https://github.com/wxhwwla/calc-framework/actions/workflows/web-e2e.yml/badge.svg?branch=develop)](https://github.com/wxhwwla/calc-framework/actions/workflows/web-e2e.yml)
 [![Security Audit](https://github.com/wxhwwla/calc-framework/actions/workflows/security-audit.yml/badge.svg?branch=develop)](https://github.com/wxhwwla/calc-framework/actions/workflows/security-audit.yml)
 
 # Calc Framework — 通用游戏计算框架
@@ -29,7 +31,9 @@
 
 *或* [下载桌面版](https://github.com/wxhwwla/calc-framework/releases)
 
-> 📖 [玩家手册](docs/player-guide.md)
+> ⚠️ **当前 Releases 仍是旧预发布版**：最新资产为 `v0.7.0-beta`（2026-06-04，仅 `games.zip` / `tools.zip`），不包含当前源码的新功能。当前源码构建的安装器名为 `GameCalcPlatform_Setup_v<版本>.exe`。在新标签发布前，建议使用 Web 版或从源码构建。
+
+> 📖 [玩家手册](docs/guides/player-guide.md)
 
 </td>
 <td align="center" width="50%">
@@ -41,11 +45,13 @@
 ```bash
 git clone https://github.com/wxhwwla/calc-framework
 cd calc-framework
+pip install -e "framework[dev,ui]"
+pip install -e "games/endfield[dev]"
 python scripts/main_launcher.py
 # Windows 无控制台窗口：pythonw scripts/main_launcher.py
 ```
 
-> 🏗 [快速上手 ↓](#快速上手) · [创建计算器](docs/制造游戏计算器完整流程.md) · [贡献路径](docs/contributor-pathways.md)
+> 🏗 [快速上手 ↓](#快速上手) · [创建计算器](docs/制造游戏计算器完整流程.md) · [贡献路径](docs/guides/contributor-pathways.md)
 
 </td>
 </tr>
@@ -60,11 +66,13 @@ python scripts/main_launcher.py
 | **本页** | 首次访问、GitHub 首页 |
 | [`ARCHITECTURE_zh.md`](ARCHITECTURE_zh.md) ([EN](ARCHITECTURE.md)) | 系统架构概览 |
 | [`CONTRIBUTING_zh.md`](CONTRIBUTING_zh.md) ([EN](CONTRIBUTING.md)) | 如何贡献 |
-| [`docs/contributor-pathways.md`](docs/contributor-pathways.md) | 玩家 → 贡献者成长路径 |
+| [`docs/guides/contributor-pathways.md`](docs/guides/contributor-pathways.md) | 玩家 → 贡献者成长路径 |
 | [`CONTEXT_zh.md`](CONTEXT_zh.md) ([EN](CONTEXT.md)) | 领域术语表 |
 | [`docs/项目目标.md`](docs/项目目标.md) | 项目愿景与路线图 |
 | [`docs/操作指令集.md`](docs/操作指令集.md) | 操作命令速查 |
 | [`docs/数据来源与许可.md`](docs/数据来源与许可.md) | 许可与数据来源 |
+| [`docs/隐私与AI数据处理.md`](docs/隐私与AI数据处理.md) | 隐私与 AI 数据处理 |
+| [`docs/ops/Docker部署与数据运维.md`](docs/ops/Docker部署与数据运维.md) | Docker 部署、备份与恢复 |
 | [`games/endfield/README.md`](games/endfield/README.md) | 终末地包详细说明 |
 
 ---
@@ -78,7 +86,7 @@ python scripts/main_launcher.py
 │   └── adapters/                 #   游戏适配器 (endfield/arknights/card_rpg/fps/moba/wjdlglr)
 ├── web/                          # [Web] React + FastAPI 全栈 Web 应用
 │   ├── backend/                  #   FastAPI 后端 (/api/*)
-│   │   └── api/                  #     路由 + internal/ entity/ search_lib/ 等（会话手册 §4.188）
+│   │   └── api/                  #     路由、实体、搜索与内部模块
 │   ├── frontend/                 #   React 前端 (TypeScript + MUI + Vite)
 │   └── hub/                      #   Calc Hub — 静态市场页面
 ├── games/                        # [游戏] 游戏适配包
@@ -102,6 +110,10 @@ python scripts/main_launcher.py
 ### 推荐：启动器
 
 ```powershell
+# 首次运行先装框架与终末地依赖（均在仓库根执行）
+pip install -e "framework[dev,ui]"
+pip install -e "games/endfield[dev]"
+
 # 自动发现已安装的游戏适配包
 python scripts/main_launcher.py
 ```
@@ -123,14 +135,23 @@ python -m games.endfield.main
 python scripts/main_dev_toolkit.py
 ```
 
-### Web 版
+### Docker 自托管
+
+```bash
+docker compose up --build -d
+# 打开 http://localhost:8000
+```
+
+Compose 为 Hub 数据、API Key 和用户历史提供持久化卷；健康检查同时验证存储写入与 API 就绪。使用管理写接口前请设置 `CALC_ADMIN_TOKEN`。详见 [Docker 部署与数据运维](docs/ops/Docker部署与数据运维.md)。
+
+### Web 版（本地开发）
 
 ```powershell
 # 后端
-cd web/backend && pip install -r requirements.txt && uvicorn main:app --reload --port 8002
+cd web/backend && pip install -r requirements.txt && uvicorn main:app --reload --port 8180
 
 # 前端（新终端）
-cd web/frontend && npm install && npm run dev
+cd web/frontend && npm ci && npm run dev
 ```
 
 ---
@@ -171,7 +192,8 @@ cd web/frontend && npm install && npm run dev
 - **搜索引擎**：Top-N 枚举、并行执行、取消令牌、SQLite 持久化
 - **ComputeSheet**：声明式 UI — 消费 `layout.json` + DAG 变量 → 自动渲染控件
 - **插件系统**：注册表模式 + 3 内置插件（暴击/闪避/距离衰减）+ `.calcplugin` 格式
-- **AI 配装**：自然语言配装推荐 + 多轮对话 + 语义搜索 + AI 公式解析
+- **AI 配装**（实验性）：自然语言 → DAG 基线建议 + 多轮对话 + 语义搜索 + AI 公式解析；非穷举最优搜索
+- **MCP 构建服务器**：`tools/calc_mcp/` 提供 13 个确定性工具（模板、Schema、指南、生成、脚手架、校验、冒烟与打包/导入），供宿主 AI 从克隆仓库端到端创建新游戏计算器
 - **跨品类验证**：card_rpg (9 节点)、moba (7)、fps (8)、genshin_like (45 节点)、wjdlglr (104 节点，八乘区 + 独立命中率乘区（闪避/命中加成/浮动），三级舰船/武器联动选择、武器明细面板、能量/实弹护甲选择) 适配器均通过
 - **主题管理**：暗色/亮色/高对比度，动态 QSS 生成；Web 端暗/亮切换
 - **SaaS API**：API Key 管理 + 速率限制 + 用量统计
@@ -180,13 +202,28 @@ cd web/frontend && npm install && npm run dev
 
 | Web 页面 | 桌面对应 | 路由 |
 |----------|---------|------|
-| 伤害计算器 | `main.py`（桌面）/ FastAPI + React（Web） | `/` |
+| 伤害计算器 | `main.py`（桌面）/ FastAPI + React（Web） | `/compute` |
 | 无尽的拉格朗日计算器 | `games/wjdlglr/main.py` / 通用 `AdapterGamePage` | `/wjdlglr` |
 | 数据设计器 | 开发者工具箱 | `/designer` |
 | 配置包设计器 | 开发者工具箱 | `/pack-designer` |
-| Calc Hub 市场 | — | `/marketplace` |
+| Calc Hub 市场 | — | `/hub` |
 
 Web 版与桌面版共享 `layout.json` / `attr_schema.json` / DAG 文件 / 数据 JSON。一套声明，两端渲染。
+
+---
+
+## 支持矩阵
+
+| 组件 | 桌面 | Web | 成熟度 |
+|------|------|-----|--------|
+| 终末地伤害计算器 | ✅ 启动器 / exe | ✅ `/compute` | 稳定（数据随 BWIKI 同步） |
+| 明日方舟伤害计算器 | ✅ 启动器 / exe | ✅ `/arknights` | Beta |
+| 无尽的拉格朗日计算器 | ✅ 启动器 / exe | ✅ `/wjdlglr` | Beta |
+| 通用适配器（`framework/adapters/`） | ✅ 计算包查看器 | ✅ 适配器市场 | Beta / 实验性 |
+
+**Python 版本**：CI 持续验证 **3.12**；`framework` 声明 **≥3.11**，`games/endfield` 声明 **≥3.10**。其他版本未持续测试。
+
+**非目标**：游戏数据由社区维护，不保证与官方一致；不授予商业使用许可；不承诺自托管 Web 的可用性与 SLA；AI 功能为实验性，不保证返回「最优」结果。
 
 ---
 
@@ -224,12 +261,23 @@ result = adapter.fit(data)  # 自动按长度匹配
 
 ## 测试
 
-```powershell
-# 框架测试
-cd framework && pytest tests/ -q     # 1160 passed
+除代码块主动切换目录外，命令均在仓库根执行；测试数量以实际输出为准：
 
-# 终末地测试
-cd games/endfield && pytest tests/ -q  # 1585 passed
+```powershell
+python -m pytest framework/tests -q
+python -m pytest games/endfield/tests -q
+python -m pytest games/arknights/tests -q
+python -m pytest tools/tests -q
+python -m pytest web/backend/tests -q
+pyright  # 未安装时先执行：pip install pyright
+python tools/quality/npm_audit_gate.py --cwd web/frontend --audit-level low
+
+cd web/frontend
+npm ci
+npm test
+npm run lint
+npm run build
+npm run check:build
 ```
 
 [![CI](https://github.com/wxhwwla/calc-framework/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/wxhwwla/calc-framework/actions/workflows/ci.yml)

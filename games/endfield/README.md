@@ -188,7 +188,7 @@ python scripts/main_build.py --target toolkit    # 独立开发者工具箱
 
 ### GUI 使用说明（详细）
 
-完整的 GUI 操作文档见 **[docs/GUI使用说明.md](../../docs/GUI使用说明.md)**，涵盖：
+完整的 GUI 操作文档见 **[docs/guides/GUI使用说明.md](../../docs/guides/GUI使用说明.md)**，涵盖：
 
 - 计算页：角色/武器选择、属性展示、乘区计算
 - 高级页：全量搜索、多技能加权、异常矩阵

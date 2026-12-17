@@ -8,7 +8,7 @@
 ## 前置
 
 ```bash
-pip install PySide6
+pip install -e "framework[ui]"
 ```
 
 框架位置：`framework/`，适配器位置：`framework/adapters/<game>/`。

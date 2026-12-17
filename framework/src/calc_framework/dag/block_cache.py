@@ -12,7 +12,7 @@ from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Any
 
-from .graph import _resolve_path
+from .graph import _node_dependencies, _resolve_path
 from .schema import CallNode, ConstNode, DAGGraph, VarNode
 
 
@@ -109,14 +109,67 @@ def _compute_input_hash(inputs: dict[str, float]) -> int:
     return _stable_hash_int(_serialize_input_items(inputs))
 
 
+def _computed_upstream_hash(
+    graph: DAGGraph,
+    start_nid: str,
+    context: dict[str, Any],
+) -> float:
+    """递归收集计算节点上游的 Const/Var/Call 签名并生成稳定哈希。"""
+    stack = [start_nid]
+    visited: set[str] = set()
+    sig_parts: list[bytes] = []
+    while stack:
+        curr_id = stack.pop()
+        if curr_id in visited:
+            continue
+        visited.add(curr_id)
+        curr = graph.nodes.get(curr_id)
+        if curr is None:
+            continue
+        if isinstance(curr, ConstNode):
+            sig_parts.append(f"c:{curr_id}:{curr.value!r}".encode())
+        elif isinstance(curr, VarNode):
+            val = _resolve_path(context, curr.path)
+            sig_parts.append(f"v:{curr.path}:{val!r}".encode())
+        elif isinstance(curr, CallNode):
+            sig_parts.append(f"call:{curr_id}".encode())
+        else:
+            sig_parts.append(f"op:{curr_id}:{type(curr).__name__}".encode())
+            stack.extend(_node_dependencies(curr))
+    sig_parts.sort()
+    return float(_stable_hash_int(b"|".join(sig_parts)))
+
+
+def _collect_block_dependents(graph: DAGGraph) -> dict[str, set[str]]:
+    """收集块之间的直接与经由计算节点传递的依赖关系（源块 ID → 下游块 ID 集合）。"""
+    dependents: dict[str, set[str]] = {}
+    for nid, node in graph.nodes.items():
+        if not isinstance(node, CallNode):
+            continue
+        stack = list(node.bindings.values())
+        visited: set[str] = set()
+        while stack:
+            src_id = stack.pop()
+            if not src_id or src_id in visited:
+                continue
+            visited.add(src_id)
+            src = graph.nodes.get(src_id)
+            if src is None:
+                continue
+            if isinstance(src, CallNode):
+                dependents.setdefault(src_id, set()).add(nid)
+            elif not isinstance(src, ConstNode | VarNode):
+                stack.extend(_node_dependencies(src))
+    return dependents
+
+
 def _compute_block_inputs(
     graph: DAGGraph,
     context: dict[str, Any],
 ) -> dict[str, dict[str, float]]:
     """预计算各块调用节点的输入值（用于缓存键）。
 
-    解析可直接从 context 或 const 节点获取的输入；
-    块到块依赖使用源块 ID 的哈希作为代理。
+    支持直接绑定 Const/Var/Call 节点，以及经由计算节点传递的上游依赖。
     """
     result: dict[str, dict[str, float]] = {}
     for nid, node in graph.nodes.items():
@@ -133,6 +186,8 @@ def _compute_block_inputs(
                     inputs[param_name] = float(val)
             elif isinstance(source_node, CallNode):
                 inputs[param_name] = _stable_hash_int(source_nid.encode("utf-8"))
+            elif source_node is not None:
+                inputs[param_name] = _computed_upstream_hash(graph, source_nid, context)
         if inputs:
             result[nid] = inputs
     return result

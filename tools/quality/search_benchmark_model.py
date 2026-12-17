@@ -39,7 +39,7 @@ __all__ = [
     "build_setup",
 ]
 
-EXPECTED_DATA_VERSION = "1.1.0"
+EXPECTED_DATA_VERSION = "1.2.0"
 EXPECTED_COMBINATIONS = 973_728
 
 MODE_RUST_FULL = "rust_full"

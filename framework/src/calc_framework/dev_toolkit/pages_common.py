@@ -18,6 +18,11 @@ logger = get_logger(__name__)
 
 def _find_repo_root() -> Path:
     """从当前模块向上查找包含 framework/ 和 tools/ 的仓库根目录。"""
+    if getattr(sys, "frozen", False):
+        meipass = getattr(sys, "_MEIPASS", None)
+        if meipass:
+            return Path(meipass)
+        return Path(sys.executable).resolve().parent
     cur = Path(__file__).resolve().parent
     for _ in range(6):
         if (cur / "framework").is_dir() and (cur / "tools").is_dir():
@@ -25,6 +30,13 @@ def _find_repo_root() -> Path:
         cur = cur.parent
     # 回退：parents[4]（framework/src/calc_framework/dev_toolkit/pages_common.py → 根）
     return Path(__file__).resolve().parents[4]
+
+
+def get_persistent_workspace_root() -> Path:
+    """返回可持久化写入的工作区根目录（冻结 exe 下为可执行文件同级目录，避免写入 _MEIPASS 临时目录）。"""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return _REPO_ROOT
 
 
 _REPO_ROOT = _find_repo_root()

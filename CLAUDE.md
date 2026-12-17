@@ -30,7 +30,7 @@
 | `docs/代码结构规范.md` | 结构性重构或新增模块前 |
 | `docs/adr/0001-code-layout-constraints.md` | 结构性重构或新增模块前 |
 | `docs/错误集.md` | **每次报告 Bug 或问题时**（先查有没有已解决的类似案例） |
-| `docs/版本号说明.md` | 修改版本号前 |
+| `docs/ops/版本号说明.md` | 修改版本号前 |
 | `docs/框架适配新游戏指南.md` | 为另一款游戏创建计算适配包时 |
 | `CONTEXT.md` | 领域术语查询 |
 | `tools/README.md` | 仓库维护脚本 |

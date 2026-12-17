@@ -3,7 +3,12 @@ import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { ThemeProvider, createTheme, CssBaseline } from "@mui/material";
 import "./i18n/config";
+import { installNgrokFetchHeader } from "./utils/installNgrokFetchHeader";
 import App from "./App";
+
+if (typeof window !== "undefined" && typeof window.fetch === "function") {
+  window.fetch = installNgrokFetchHeader(window.fetch.bind(window), window.location.origin);
+}
 
 const darkTheme = createTheme({
   palette: {

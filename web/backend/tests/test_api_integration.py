@@ -795,8 +795,8 @@ class TestSearchExtended(unittest.TestCase):
         """POST 保存搜索记录后 GET 可查到，且不改写受跟踪的持久化文件。"""
         from unittest.mock import patch
 
-        from api import search as search_api
         from api.internal.persistent_store import _path
+        from api.search_lib import history_store
 
         store_path = _path("search_history")
         before = store_path.stat().st_mtime_ns if store_path.is_file() else None
@@ -807,8 +807,8 @@ class TestSearchExtended(unittest.TestCase):
             "test": True,
         }
         with (
-            patch.object(search_api, "_search_history", []),
-            patch.object(search_api, "save_list") as save_list,
+            patch.object(history_store, "_search_history", []),
+            patch.object(history_store, "save_list") as save_list,
         ):
             resp_post = self.client.post("/api/search/history", json=entry)
             self.assertEqual(resp_post.status_code, 200)
@@ -857,8 +857,10 @@ class TestSearchExtended(unittest.TestCase):
             "skill_3_level": 8,
         }
         resp = self.client.post("/api/search/estimate", json=payload)
-        # 如果引擎可用则 200，否则 500
-        self.assertIn(resp.status_code, (200, 500))
+        self.assertEqual(resp.status_code, 200, resp.text)
+        data = resp.json()
+        self.assertIn("total_combinations", data)
+        self.assertGreaterEqual(data["total_combinations"], 0)
 
     def test_search_run_endpoint(self) -> None:
         """Full search endpoint - skipped in CI (long integration test)."""
@@ -1049,13 +1051,17 @@ class TestGeneratorExtended(unittest.TestCase):
         self.assertEqual(resp.status_code, 400)
 
     def test_ai_parse_empty_description_returns_400(self) -> None:
-        payload = {"api_key": "sk-TEST", "formula_description": ""}
+        payload = {"api_key": "sk-TEST", "formula_description": ""}  # pragma: allowlist secret
         resp = self.client.post("/api/generator/ai/parse", json=payload)
         self.assertEqual(resp.status_code, 400)
 
     def test_ai_test_connection_endpoint(self) -> None:
         """AI 连接测试端点（无有效 key 也会返回错误状态，但不会 422）。"""
-        payload = {"api_key": "sk-TEST", "api_base": "https://api.openai.com/v1", "model": "gpt-4o-mini"}
+        payload = {
+            "api_key": "sk-TEST",  # pragma: allowlist secret
+            "api_base": "https://api.openai.com/v1",
+            "model": "gpt-4o-mini",
+        }
         resp = self.client.post("/api/generator/ai/test", json=payload)
         # 连接失败返回 200（error status in body）或 502/504
         self.assertIn(resp.status_code, (200, 502, 504))
@@ -1119,22 +1125,30 @@ class TestAdapterAssets(unittest.TestCase):
         self.assertTrue(resp.json()["attributes"])
 
     def test_wjdlglr_data_summary(self) -> None:
+        expected = len(
+            json.loads((_REPO / "framework" / "adapters" / "wjdlglr" / "data" / "weapons.json").read_text("utf-8"))
+        )
         resp = self.client.get("/api/adapters/wjdlglr/data-summary")
         self.assertEqual(resp.status_code, 200)
         entities = resp.json()["entities"]
         weapons = next(entity for entity in entities if entity["key"] == "weapons")
         self.assertEqual(weapons["label"], "武器")
-        self.assertEqual(weapons["count"], 571)
+        self.assertGreater(expected, 500)
+        self.assertEqual(weapons["count"], expected)
         self.assertTrue(weapons["read_only"])
 
     def test_wjdlglr_pack_bundle_includes_weapons(self) -> None:
+        expected = len(
+            json.loads((_REPO / "framework" / "adapters" / "wjdlglr" / "data" / "weapons.json").read_text("utf-8"))
+        )
         resp = self.client.get("/api/adapters/wjdlglr/pack-bundle")
         self.assertEqual(resp.status_code, 200)
         data = resp.json()
         self.assertEqual(data["adapter_id"], "wjdlglr")
-        self.assertEqual(len(data["data_files"]["weapons"]), 571)
+        self.assertGreater(expected, 500)
+        self.assertEqual(len(data["data_files"]["weapons"]), expected)
         self.assertEqual(data["meta"]["entry_data"], ["data/weapons.json"])
-        self.assertEqual(data["data_summary"]["weapons"], 571)
+        self.assertEqual(data["data_summary"]["weapons"], expected)
 
     def test_wjdlglr_schema_endpoint(self) -> None:
         resp = self.client.get("/api/adapters/wjdlglr/schema")
@@ -1295,9 +1309,9 @@ class TestDownloadClient(unittest.TestCase):
         self.client = TestClient(app)
 
     def test_download_client_endpoint(self) -> None:
-        resp = self.client.get("/api/download/client")
-        # 如果 PyInstaller 未打包或 client 不可用，可能返回 404/500
-        self.assertIn(resp.status_code, (200, 404, 500))
+        with patch("api.internal.download_client.find_local_backend_zip", return_value=None):
+            resp = self.client.get("/api/download/client")
+        self.assertEqual(resp.status_code, 404)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -1419,50 +1433,6 @@ class TestOCRBasic(unittest.TestCase):
         )
         # 期望失败 — 不是合法图片
         self.assertIn(resp.status_code, (400, 422, 500, 501))
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-#  TEST CLASS: TestDataMutations
-# ══════════════════════════════════════════════════════════════════════════════
-
-
-class TestDataMutations(unittest.TestCase):
-    """数据 CRUD 变更端点基础测试（只测路由可达性和 422 校验）。"""
-
-    def setUp(self) -> None:
-        from web.backend.tests._admin_test_env import admin_headers, install_test_admin_token
-
-        install_test_admin_token()
-        self.client = TestClient(app)
-        self._admin_headers = admin_headers()
-
-    def tearDown(self) -> None:
-        from web.backend.tests._admin_test_env import remove_test_admin_token
-
-        remove_test_admin_token()
-
-    def test_create_character_empty_body_returns_422(self) -> None:
-        resp = self.client.post("/api/data/characters", json={}, headers=self._admin_headers)
-        self.assertIn(resp.status_code, (400, 422))
-
-    def test_create_weapon_empty_body_returns_422(self) -> None:
-        resp = self.client.post("/api/data/weapons", json={}, headers=self._admin_headers)
-        self.assertIn(resp.status_code, (400, 422))
-
-    def test_create_equipment_empty_body_returns_422(self) -> None:
-        resp = self.client.post("/api/data/equipments", json={}, headers=self._admin_headers)
-        self.assertIn(resp.status_code, (400, 422))
-
-    def test_delete_nonexistent_character_returns_404(self) -> None:
-        resp = self.client.delete(
-            "/api/data/characters/NONEXISTENT_NAME_XYZ",
-            headers=self._admin_headers,
-        )
-        self.assertEqual(resp.status_code, 404)
-
-    def test_delete_without_admin_token_returns_401(self) -> None:
-        resp = self.client.delete("/api/data/characters/NONEXISTENT_NAME_XYZ")
-        self.assertEqual(resp.status_code, 401)
 
 
 # ══════════════════════════════════════════════════════════════════════════════

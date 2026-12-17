@@ -23,6 +23,7 @@ on:
       - "extensions/**"
       - "framework/**"
       - "requirements-mcp.txt"
+      - "requirements-web.txt"
       - ".github/workflows/ci.yml"
   pull_request:
     branches: [main, master, develop]
@@ -36,6 +37,7 @@ on:
       - "extensions/**"
       - "framework/**"
       - "requirements-mcp.txt"
+      - "requirements-web.txt"
 
 jobs:
   lint:
@@ -58,7 +60,11 @@ jobs:
         run: python -m pip install ruff==0.9.6
 
       - name: Lint check (ruff)
-        run: python -m ruff check games/endfield/ games/arknights/ games/wjdlglr/ framework/src/ web/backend/ scripts/ extensions/ tools/calc_mcp/ tools/generator/ tools/wiki_scout/
+        run: python -m ruff check games/endfield/ games/arknights/ games/wjdlglr/ framework/src/ web/backend/ scripts/ extensions/ tools/calc_mcp/ tools/generator/ tools/wiki_scout/ tools/quality/contracts/ tools/tests/quality/
+
+      - name: Check layout constraints (full repo)
+        # 目录宽度 ≤20；文件硬顶 500 行；历史超限见 layout_baseline.json
+        run: python tools/quality/check_layout.py --max-lines 400
 
       - name: Check Python encoding declaration
         run: |
@@ -166,6 +172,7 @@ jobs:
 
       - name: Run endfield tests
         run: |
+          rm -f coverage.xml
           set +e
           xvfb-run -a python -m pytest games/endfield/tests/ -q --tb=short \
             --cov=games.endfield --cov-report=term-missing --cov-report=xml \
@@ -183,6 +190,7 @@ jobs:
 
       - name: Run arknights tests
         run: |
+          rm -f coverage.xml
           set +e
           xvfb-run -a python -m pytest games/arknights/tests/ -q --tb=short \
             --cov=games.arknights --cov-report=term-missing --cov-report=xml

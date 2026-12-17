@@ -183,11 +183,21 @@ def expand_subgraphs(graph: DAGGraph) -> DAGGraph:
     return expanded
 
 
+def _resolve_ref_chain(node_id: str, ref_map: dict[str, str]) -> str:
+    """沿 ref_map 链式解析最终节点 ID（带防环保护）。"""
+    seen: set[str] = set()
+    curr = node_id
+    while curr in ref_map and curr not in seen:
+        seen.add(curr)
+        curr = ref_map[curr]
+    return curr
+
+
 def _finalize_outputs(expanded: DAGGraph, original: DAGGraph, ref_map: dict[str, str]) -> None:
     new_outputs: dict[str, DAGOutput] = {}
 
     for oid, odef in original.outputs.items():
-        resolved = ref_map.get(odef.node, odef.node)
+        resolved = _resolve_ref_chain(odef.node, ref_map)
 
         if resolved in expanded.nodes:
             new_outputs[oid] = DAGOutput(
